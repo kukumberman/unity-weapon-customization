@@ -1,0 +1,20 @@
+[
+	{
+		"Id": "weapon_colt_m4a1_556x45",
+		"ParentId": "",
+		"StaticId": "5447a9cd4bdc2dbd208b4567",
+		"SlotName": "",
+	},
+	{
+		"Id": "1",
+		"ParentId": "weapon_colt_m4a1_556x45",
+		"StaticId": "55d4b9964bdc2d1d4e8b456e",
+		"SlotName": "mod_pistol_grip",
+	},
+	{
+		"Id": "2",
+		"ParentId": "weapon_colt_m4a1_556x45",
+		"StaticId": "55d355e64bdc2d962f8b4569",
+		"SlotName": "mod_reciever",
+	}
+]

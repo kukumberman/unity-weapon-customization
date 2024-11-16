@@ -586,8 +586,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3b66b8f053622524cb19366fdda9a8a2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _directoryOfDbJson: E:\JET\Server 1.1.0\db
-  _streamingAssetsBasePath: E:\JET\EFT.0.12.9.2.10988\EscapeFromTarkov_Data\StreamingAssets\Windows
+  _configFile: config.spt.example.json
   _material: {fileID: 2100000, guid: c319faf21e4bb1947af80f2ed07a4260, type: 2}
   _weaponRootId: 5447a9cd4bdc2dbd208b4567
   _textAsset: {fileID: 4900000, guid: c423d4a82397a9649a05df784754865d, type: 3}
@@ -623,7 +622,9 @@ MonoBehaviour:
   _controller: {fileID: 821872640}
   _ellipseTransform: {fileID: 2147514}
   _updatePositionsLikeEft: 1
-  _magicNumber110f: 110
+  _bullshitProps:
+    MagicNumber: 110
+    DoSpaceOut: 1
 --- !u!1 &832575517
 GameObject:
   m_ObjectHideFlags: 0

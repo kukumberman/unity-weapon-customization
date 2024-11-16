@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using EFT.UI.WeaponModding;
 using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 public class TarkovBehaviour : MonoBehaviour
@@ -15,10 +14,7 @@ public class TarkovBehaviour : MonoBehaviour
     public event Action<HashSet<string>> OnWeaponPartRemoved;
 
     [SerializeField]
-    private string _directoryOfDbJson;
-
-    [SerializeField]
-    private string _streamingAssetsBasePath;
+    private string _configFile;
 
     [SerializeField]
     private Material _material;
@@ -36,10 +32,10 @@ public class TarkovBehaviour : MonoBehaviour
     private float WeaponRotationSpeed = 3f;
 
     private AssetBundleManifest _manifest;
+    private CustomManifest _customManifest;
     private Dictionary<string, AssetBundle> _bundleCache = new();
 
-    private List<JObject> _items;
-
+    private GameConfig _gameConfig;
     private MyWeaponRepository _weaponRepository;
 
     private Dictionary<string, string> _localeInterface;
@@ -82,35 +78,62 @@ public class TarkovBehaviour : MonoBehaviour
 
     private void LoadDatabaseJson()
     {
-        var itemFiles = Directory.GetFiles(Path.Combine(_directoryOfDbJson, "items"));
+        var json = File.ReadAllText(Path.Combine(Application.streamingAssetsPath, _configFile));
+        _gameConfig = JsonConvert.DeserializeObject<GameConfig>(json);
 
-        _items = new List<JObject>();
-
-        foreach (var absFilePath in itemFiles)
-        {
-            var json = File.ReadAllText(absFilePath);
-            var arrayOfItems = JsonConvert.DeserializeObject<JObject[]>(json);
-            _items.AddRange(arrayOfItems);
-        }
+        var provider = GetDatabaseProvider(_gameConfig.DatabaseType);
+        var items = provider.GetItems(_gameConfig);
 
         _weaponRepository = new MyWeaponRepository();
-        _weaponRepository.Create(_items);
+        _weaponRepository.Create(items);
 
-        var pathToJson = Path.Combine(_directoryOfDbJson, "locales", "en", "interface.json");
-        var localeInterfaceJson = File.ReadAllText(pathToJson);
+        //var pathToJson = Path.Combine(_directoryOfDbJson, "locales", "en", "interface.json");
+        //var localeInterfaceJson = File.ReadAllText(pathToJson);
 
-        _localeInterface = JsonConvert.DeserializeObject<Dictionary<string, string>>(
-            localeInterfaceJson
-        );
+        //_localeInterface = JsonConvert.DeserializeObject<Dictionary<string, string>>(
+        //    localeInterfaceJson
+        //);
+        _localeInterface = new();
 
         OnDataLoaded?.Invoke();
     }
 
     private void LoadBundleManifest()
     {
-        var manifestPath = Path.Combine(_streamingAssetsBasePath, "Windows");
-        var manifestBundle = AssetBundle.LoadFromFile(manifestPath);
-        _manifest = manifestBundle.LoadAsset<AssetBundleManifest>("AssetBundleManifest");
+        // csharpier-ignore
+        string[] fileNames = new string[]
+        {
+            "Windows",
+            "Windows.json",
+        };
+
+        string GetManifestPath(int index)
+        {
+            return Path.Combine(_gameConfig.AssetsDirectory, fileNames[index]);
+        }
+
+        var manifestPath = GetManifestPath(0);
+
+        if (File.Exists(manifestPath))
+        {
+            var manifestBundle = AssetBundle.LoadFromFile(manifestPath);
+            _manifest = manifestBundle.LoadAsset<AssetBundleManifest>("AssetBundleManifest");
+            return;
+        }
+
+        manifestPath = GetManifestPath(1);
+
+        if (File.Exists(manifestPath))
+        {
+            var json = File.ReadAllText(manifestPath);
+
+            _customManifest = new CustomManifest();
+            _customManifest.FromJson(json);
+
+            return;
+        }
+
+        Debug.LogError("Manifest not found");
     }
 
     private void SpawnWeapon(MyWeapon weapon)
@@ -194,7 +217,7 @@ public class TarkovBehaviour : MonoBehaviour
 
         var bundleName = props["Prefab"]["path"].ToString();
 
-        var path = Path.Combine(_streamingAssetsBasePath, bundleName);
+        var path = Path.Combine(_gameConfig.AssetsDirectory, bundleName);
 
         if (_bundleCache.TryGetValue(bundleName, out var bundle))
         {
@@ -214,12 +237,22 @@ public class TarkovBehaviour : MonoBehaviour
 
         if (prefab == null)
         {
+            Debug.Log("Using alternative name for loading prefab from bundle");
+
+            assetName = FixAssetName(bundleName);
+            prefab = bundle.LoadAsset<GameObject>(assetName);
+        }
+
+        if (prefab == null)
+        {
+            var names = bundle.GetAllAssetNames();
+
             Debug.LogWarning("Prefab not found in bundle");
             Debug.Log(assetName);
             Debug.Log(bundle.name);
-            Debug.Log("##");
+            Debug.Log($"This bundle have {names.Length} assets");
 
-            foreach (var str in bundle.GetAllAssetNames())
+            foreach (var str in names)
             {
                 Debug.Log(str);
             }
@@ -236,7 +269,16 @@ public class TarkovBehaviour : MonoBehaviour
 
     private void TryLoadDependencies(string assetBundleName)
     {
-        var deps = _manifest.GetAllDependencies(assetBundleName);
+        string[] deps = null;
+
+        if (_manifest != null)
+        {
+            deps = _manifest.GetAllDependencies(assetBundleName);
+        }
+        else if (_customManifest != null)
+        {
+            deps = _customManifest.GetAllDependencies(assetBundleName);
+        }
 
         foreach (var name in deps)
         {
@@ -245,7 +287,7 @@ public class TarkovBehaviour : MonoBehaviour
                 continue;
             }
 
-            var path = Path.Combine(_streamingAssetsBasePath, name);
+            var path = Path.Combine(_gameConfig.AssetsDirectory, name);
             var bundle = AssetBundle.LoadFromFile(path);
             _bundleCache.Add(bundle.name, bundle);
         }
@@ -432,6 +474,31 @@ public class TarkovBehaviour : MonoBehaviour
     private static string GenerateId()
     {
         return Guid.NewGuid().ToString();
+    }
+
+    private IDatabaseProvider GetDatabaseProvider(string type)
+    {
+        return type switch
+        {
+            "JET" => new JetDatabaseProvider(),
+            "SPT" => new SptDatabaseProvider(),
+            _ => null,
+        };
+    }
+
+    // "assets/content/weapons/..." -> "Assets/Content/Weapons/..."
+    // "assets/content/items/..." -> "Assets/Content/Items/..."
+    private static readonly int[] UpperCaseIndexes = new int[] { 0, 7, 15 };
+
+    private static string FixAssetName(string bundleName)
+    {
+        var charArray = bundleName.Replace(".bundle", ".prefab").ToCharArray();
+        foreach (var idx in UpperCaseIndexes)
+        {
+            charArray[idx] = char.ToUpper(charArray[idx]);
+        }
+
+        return new string(charArray);
     }
 }
 

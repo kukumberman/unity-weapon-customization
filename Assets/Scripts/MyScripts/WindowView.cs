@@ -593,6 +593,11 @@ public class WindowView : MonoBehaviour
         {
             var slot = _uiSlots[i];
             slot.IsVisible = ModClassIsActive(slot.ModClass);
+
+            if (slot.Bone == null)
+            {
+                slot.IsVisible = false;
+            }
         }
     }
 

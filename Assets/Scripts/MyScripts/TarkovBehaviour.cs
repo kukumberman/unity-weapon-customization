@@ -245,8 +245,8 @@ public class TarkovBehaviour : MonoBehaviour
         {
             Debug.Log("Using alternative name for loading prefab from bundle");
 
-            assetName = FixAssetName(bundleName);
-            prefab = bundle.LoadAsset<GameObject>(assetName);
+            var fixedName = FixAssetName(bundle, assetName);
+            prefab = bundle.LoadAsset<GameObject>(fixedName);
         }
 
         if (prefab == null)
@@ -490,20 +490,23 @@ public class TarkovBehaviour : MonoBehaviour
         };
     }
 
-    // "assets/content/weapons/..." -> "Assets/Content/Weapons/..."
-    // "assets/content/items/..." -> "Assets/Content/Items/..."
-    // maybe use same implementation as original method "FixAssetName(this AssetBundle bundle, string assetName)"
-    private static readonly int[] UpperCaseIndexes = new int[] { 0, 7, 15 };
-
-    private static string FixAssetName(string bundleName)
+    private static string FixAssetName(AssetBundle bundle, string assetName)
     {
-        var charArray = bundleName.Replace(".bundle", ".prefab").ToCharArray();
-        foreach (var idx in UpperCaseIndexes)
+        var assetShortName = Path.GetFileNameWithoutExtension(assetName).ToLower();
+
+        var names = bundle.GetAllAssetNames();
+
+        foreach (var name in names)
         {
-            charArray[idx] = char.ToUpper(charArray[idx]);
+            var shortName = Path.GetFileNameWithoutExtension(name).ToLower();
+
+            if (assetShortName == shortName)
+            {
+                return name;
+            }
         }
 
-        return new string(charArray);
+        return null;
     }
 
     private void UnloadAndClearBundleCache()

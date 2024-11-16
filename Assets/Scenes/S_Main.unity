@@ -541,6 +541,7 @@ GameObject:
   - component: {fileID: 821872640}
   - component: {fileID: 821872639}
   - component: {fileID: 821872638}
+  - component: {fileID: 821872642}
   m_Layer: 0
   m_Name: '[Root]'
   m_TagString: Untagged
@@ -590,10 +591,7 @@ MonoBehaviour:
   _material: {fileID: 2100000, guid: c319faf21e4bb1947af80f2ed07a4260, type: 2}
   _weaponRootId: 5447a9cd4bdc2dbd208b4567
   _textAsset: {fileID: 4900000, guid: c423d4a82397a9649a05df784754865d, type: 3}
-  _ellipseTransform: {fileID: 2147514}
   _weaponPreview: {fileID: 821872639}
-  _updatePositionsLikeEft: 1
-  magicNumber110f: 110
   WeaponRotationSpeed: 3
 --- !u!4 &821872641
 Transform:
@@ -610,6 +608,22 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &821872642
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 821872637}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e11dcb18d92f67e49b8391b3ce2d6121, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _controller: {fileID: 821872640}
+  _ellipseTransform: {fileID: 2147514}
+  _updatePositionsLikeEft: 1
+  _magicNumber110f: 110
 --- !u!1 &832575517
 GameObject:
   m_ObjectHideFlags: 0

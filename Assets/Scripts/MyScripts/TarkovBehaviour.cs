@@ -2,15 +2,18 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using EFT.InventoryLogic;
 using EFT.UI.WeaponModding;
-using ImGuiNET;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 public class TarkovBehaviour : MonoBehaviour
 {
+    public event Action OnDataLoaded;
+    public event Action<MyWeapon> OnWeaponSpawned;
+    public event Action<MyWeaponPart> OnWeaponPartSpawned;
+    public event Action<HashSet<string>> OnWeaponPartRemoved;
+
     [SerializeField]
     private string _directoryOfDbJson;
 
@@ -27,16 +30,7 @@ public class TarkovBehaviour : MonoBehaviour
     private TextAsset _textAsset;
 
     [SerializeField]
-    private RectTransform _ellipseTransform;
-
-    [SerializeField]
     private WeaponPreview _weaponPreview;
-
-    [SerializeField]
-    private bool _updatePositionsLikeEft;
-
-    [SerializeField]
-    private float magicNumber110f = 110f;
 
     [SerializeField]
     private float WeaponRotationSpeed = 3f;
@@ -45,61 +39,27 @@ public class TarkovBehaviour : MonoBehaviour
     private Dictionary<string, AssetBundle> _bundleCache = new();
 
     private List<JObject> _items;
-    private Dictionary<string, JObject> _itemsMap;
-    private Dictionary<string, List<string>> _weaponTypeToWeaponIds;
+
+    private MyWeaponRepository _weaponRepository;
+
     private Dictionary<string, string> _localeInterface;
 
     private Dictionary<string, GameObject> _dict2 = new();
-    private List<MyWeaponPart> _myWeapon;
 
-    private List<SlotView> _uiSlots = new();
+    private MyWeapon _myWeapon;
 
-    private bool _showDemoWindow = false;
-
-    private Queue<Action> _actionQueue = new();
-
-    private Ellipse _ellipse = new Ellipse();
-
-    private Canvas _canvas = null;
-
-    private float _iconRadius = 10f;
-
-    private bool _vitalParts = true;
-    private bool _funcMods = true;
-    private bool _gearParts = true;
-
-    private EModClass _modVisibility = EModClass.All;
-
-    private readonly GClass368 gclass368_0 = new GClass368();
-    private Vector2 vector2_0 = new Vector2(0, 0);
-
-    private void OnEnable()
-    {
-        UImGui.UImGuiUtility.Layout += OnLayout;
-    }
-
-    private void OnDisable()
-    {
-        UImGui.UImGuiUtility.Layout -= OnLayout;
-    }
+    public MyWeaponRepository WeaponRepository => _weaponRepository;
 
     private void Awake()
     {
-        _canvas = _ellipseTransform.GetComponentInParent<Canvas>();
-
-        _vitalParts = ModClassIsActive(EModClass.Master);
-        _funcMods = ModClassIsActive(EModClass.Functional);
-        _gearParts = ModClassIsActive(EModClass.Gear);
-
         LoadDatabaseJson();
-
-        PopulateWeapons();
 
         LoadBundleManifest();
 
         if (_textAsset != null)
         {
-            _myWeapon = JsonConvert.DeserializeObject<List<MyWeaponPart>>(_textAsset.text);
+            _myWeapon = new();
+            _myWeapon.Items = JsonConvert.DeserializeObject<List<MyWeaponPart>>(_textAsset.text);
             SpawnWeapon(_myWeapon);
         }
         else if (!string.IsNullOrEmpty(_weaponRootId))
@@ -110,11 +70,6 @@ public class TarkovBehaviour : MonoBehaviour
 
     private void Update()
     {
-        while (_actionQueue.TryDequeue(out var action))
-        {
-            action.Invoke();
-        }
-
         if (Input.GetKey(KeyCode.RightArrow))
         {
             this._weaponPreview.Rotate(WeaponRotationSpeed, 0f, -30f, 30f);
@@ -138,7 +93,8 @@ public class TarkovBehaviour : MonoBehaviour
             _items.AddRange(arrayOfItems);
         }
 
-        _itemsMap = _items.ToDictionary((x) => x["_id"].ToString());
+        _weaponRepository = new MyWeaponRepository();
+        _weaponRepository.Create(_items);
 
         var pathToJson = Path.Combine(_directoryOfDbJson, "locales", "en", "interface.json");
         var localeInterfaceJson = File.ReadAllText(pathToJson);
@@ -146,73 +102,8 @@ public class TarkovBehaviour : MonoBehaviour
         _localeInterface = JsonConvert.DeserializeObject<Dictionary<string, string>>(
             localeInterfaceJson
         );
-    }
 
-    private void PopulateWeapons()
-    {
-        var tempNamesOfTreeType = new List<string>();
-
-        var weaponIds = new List<string>();
-
-        for (int i = 0; i < _items.Count; i++)
-        {
-            var item = _items[i];
-            var id = item["_id"].ToString();
-            TraverseTypeTreeNonAlloc(id, tempNamesOfTreeType);
-
-            if (tempNamesOfTreeType.Count == 5 && tempNamesOfTreeType[2] == "Weapon")
-            {
-                weaponIds.Add(id);
-            }
-        }
-
-        Debug.Log(weaponIds.Count);
-
-        _weaponTypeToWeaponIds = new();
-
-        for (int i = 0; i < weaponIds.Count; i++)
-        {
-            var id = weaponIds[i];
-            TraverseTypeTreeNonAlloc(id, tempNamesOfTreeType);
-
-            var weaponType = tempNamesOfTreeType[1];
-
-            if (_weaponTypeToWeaponIds.TryGetValue(weaponType, out var list))
-            {
-                list.Add(id);
-            }
-            else
-            {
-                var newList = new List<string> { id };
-                _weaponTypeToWeaponIds.Add(weaponType, newList);
-            }
-        }
-    }
-
-    private void TraverseTypeTreeNonAlloc(string id, List<string> names)
-    {
-        names.Clear();
-
-        var currentId = id;
-
-        while (true)
-        {
-            if (!_itemsMap.TryGetValue(currentId, out var obj))
-            {
-                break;
-            }
-
-            currentId = obj["_parent"].ToObject<string>();
-
-            var name = obj["_name"].ToObject<string>();
-
-            names.Add(name);
-
-            if (currentId == string.Empty)
-            {
-                break;
-            }
-        }
+        OnDataLoaded?.Invoke();
     }
 
     private void LoadBundleManifest()
@@ -222,23 +113,23 @@ public class TarkovBehaviour : MonoBehaviour
         _manifest = manifestBundle.LoadAsset<AssetBundleManifest>("AssetBundleManifest");
     }
 
-    private void SpawnWeapon(List<MyWeaponPart> parts)
+    private void SpawnWeapon(MyWeapon weapon)
     {
-        var dict = parts.ToDictionary(x => x.Id, x => x);
+        var dict = weapon.Items.ToDictionary(x => x.Id, x => x);
 
-        var root = parts[0];
+        var root = weapon.Items[0];
         var rootInstance = SpawnWeaponRoot(root.StaticId);
 
         _dict2.Add(root.Id, rootInstance);
 
-        for (int i = 1; i < parts.Count; i++)
+        for (int i = 1; i < weapon.Items.Count; i++)
         {
-            var part = parts[i];
+            var part = weapon.Items[i];
 
             AttachWeaponPart(part);
         }
 
-        RebuildViewSlots();
+        OnWeaponSpawned?.Invoke(weapon);
     }
 
     private GameObject SpawnWeaponRoot(string staticId)
@@ -291,99 +182,9 @@ public class TarkovBehaviour : MonoBehaviour
         }
     }
 
-    private void RebuildViewSlots()
-    {
-        _uiSlots.Clear();
-
-        for (int i = 0; i < _myWeapon.Count; i++)
-        {
-            AddViewSlots(_myWeapon[i]);
-        }
-
-        for (int i = 0; i < _uiSlots.Count; i++)
-        {
-            var slot = _uiSlots[i];
-
-            var part = _myWeapon.Find(x =>
-                x.ParentId == slot.ParentId && x.SlotName == slot.SlotName
-            );
-
-            if (part != null)
-            {
-                slot.SelectedId = part.StaticId;
-            }
-            else
-            {
-                slot.SelectedId = null;
-            }
-        }
-
-        UpdateSlotsVisibility();
-    }
-
-    private void AddViewSlots(MyWeaponPart part)
-    {
-        if (!_itemsMap.TryGetValue(part.StaticId, out var item))
-        {
-            return;
-        }
-
-        var slots = item["_props"]["Slots"].ToObject<SlotJson[]>();
-
-        if (slots == null)
-        {
-            return;
-        }
-
-        if (slots.Length == 0)
-        {
-            return;
-        }
-
-        var instance = _dict2[part.Id];
-
-        _uiSlots.AddRange(
-            slots.Select(x =>
-            {
-                var modType = EWeaponModType.mod_tactical;
-
-                try
-                {
-                    modType = (EWeaponModType)Enum.Parse(typeof(EWeaponModType), x._name);
-                }
-                catch { }
-
-                var slotView = new SlotView
-                {
-                    Id = x._id,
-                    ParentId = part.Id,
-                    Bone = UnityTransformUtility.FindChildByNameRecursive(
-                        instance.transform,
-                        x._name
-                    ),
-                    IsVisible = true,
-                    IsOpened = false,
-                    SlotName = x._name,
-                    Required = x._required,
-                    LocalizedSlotName = GetLocalizedText(x._name.ToUpper()),
-                    ModClass = x._required
-                        ? EModClass.Master
-                        : TarkovUtility.GetSlotModClass(modType),
-                    SelectedId = null,
-                    Modules = new List<string>(),
-                };
-
-                var modules = x._props.filters[0].Filter;
-                slotView.Modules.AddRange(modules);
-
-                return slotView;
-            })
-        );
-    }
-
     private GameObject SpawnWeaponPart(string staticId)
     {
-        if (!_itemsMap.TryGetValue(staticId, out var obj))
+        if (!_weaponRepository.TryGetItem(staticId, out var obj))
         {
             Debug.LogError("id not found");
             return null;
@@ -474,609 +275,29 @@ public class TarkovBehaviour : MonoBehaviour
         }
     }
 
-    private void OnLayout(UImGui.UImGui uImGui)
+    public GameObject GetBone(string id)
     {
-        DrawMainWindow();
-
-        if (_showDemoWindow)
-        {
-            ImGui.ShowDemoWindow();
-        }
-
-        DrawWeaponSlots();
+        return _dict2[id];
     }
 
-    private void UpdatePositions()
-    {
-        float num = _ellipse.SemiMajor;
-        float num2 = _ellipse.SemiMinor;
-
-        var list = new List<KeyValuePair<float, SlotView>>();
-
-        var GClass494_True = true;
-
-        for (int i = 0; i < _uiSlots.Count; i++)
-        {
-            var slot = _uiSlots[i];
-
-            if (!slot.IsVisible)
-            {
-                continue;
-            }
-
-            var vector = slot.BoneScreenPosition;
-
-            float angle = smethod_1(
-                (
-                    GClass494_True
-                        ? smethod_0(new Vector2[] { vector }, this.vector2_0, num, num2)
-                        : smethod_3(new Vector2[] { vector }, this.vector2_0, num, num2)
-                )[0],
-                this.vector2_0,
-                num,
-                num2
-            );
-            float key = this.method_9(angle, num, num2);
-            list.Add(new KeyValuePair<float, SlotView>(key, slot));
-        }
-
-        if (list.Count == 0)
-        {
-            return;
-        }
-
-        list.Sort((a, b) => a.Key.CompareTo(b.Key));
-
-        float length = this.gclass368_0.GetLength((double)num2, (double)num);
-        GClass563.SpaceOut(list, magicNumber110f, length);
-
-        foreach (var kvp in list)
-        {
-            kvp.Value.SlotScreenPosition = smethod_2(
-                method_10(kvp.Key, num, num2),
-                this.vector2_0,
-                num,
-                num2
-            );
-        }
-    }
-
-    private static Vector2[] smethod_0(Vector2[] points, Vector2 center, float a, float b)
-    {
-        if (a <= 0f || b <= 0f)
-        {
-            throw new ArgumentException("Axes of the ellipse must be positive");
-        }
-        if (a < b)
-        {
-            throw new ArgumentException(
-                "Major axis of the ellipse cannot be smaller than its minor axis"
-            );
-        }
-        int num = points.Length;
-        Vector2[] array = new Vector2[num];
-        float num2 = a * a;
-        float num3 = b * b;
-        float num4 = a * b;
-        for (int i = 0; i < num; i++)
-        {
-            float f = Mathf.Atan2(points[i].y - center.y, points[i].x - center.x);
-            float num5 = Mathf.Sin(f);
-            float num6 = Mathf.Cos(f);
-            float num7 = 1f / Mathf.Sqrt(num3 * num6 * num6 + num2 * num5 * num5) * num4;
-            array[i].x = num7 * num6;
-            array[i].y = num7 * num5;
-        }
-        for (int j = 0; j < array.Length; j++)
-        {
-            array[j] += center;
-        }
-        return array;
-    }
-
-    private static Vector2[] smethod_3(Vector2[] points, Vector2 center, float a, float b)
-    {
-        Class2032 @class = new Class2032();
-        @class.center = center;
-        if (a <= 0f || b <= 0f)
-        {
-            throw new ArgumentException("Axes of the ellipse must be positive");
-        }
-        if (a < b)
-        {
-            throw new ArgumentException(
-                "Major axis of the ellipse cannot be smaller than its minor axis"
-            );
-        }
-        int num = points.Length;
-        Vector2[] array = new Vector2[num];
-        float num2 = a * a;
-        float num3 = b * b;
-        float num4 = (a - b) * (a + b);
-        float num5 = 1f / num4;
-        Vector2[] array2 = points
-            .Select(new Func<Vector2, Vector2>(@class.method_0))
-            .ToArray<Vector2>();
-        for (int i = 0; i < num; i++)
-        {
-            float num6 = Mathf.Abs(array2[i].x);
-            float num7 = Mathf.Abs(array2[i].y);
-            float num8 = Mathf.Max(a * num6 - num4, b * num7);
-            if (num8 <= 0f && num4 <= 0f)
-            {
-                array[i].x = 0f;
-                array[i].y = b;
-            }
-            else if (num8 <= 0f)
-            {
-                array[i].x = num2 * array2[i].x * num5;
-                float num9 = a * num6 * num5;
-                float num10 = 1f - num9 * num9;
-                array[i].y = ((num10 > 0f) ? (b * Mathf.Sqrt(num10)) : 0f);
-            }
-            else
-            {
-                for (int j = 1; j < 100; j++)
-                {
-                    float num11 = 1f / num8;
-                    float num12 = 1f / (num8 + num4);
-                    float num13 = a * num6 * num12;
-                    num13 *= num13;
-                    float num14 = b * num7 * num11;
-                    num14 *= num14;
-                    float num15 = num13 + num14 - 1f;
-                    if (num15 <= 0f)
-                    {
-                        break;
-                    }
-                    float num16 = -2f * (num13 * num12 + num14 * num11);
-                    float num17 = num15 / num16;
-                    if (Math.Abs(num8 - (num8 - num17)) < Mathf.Epsilon)
-                    {
-                        break;
-                    }
-                    num8 -= num17;
-                }
-                float num18 = num2 * num6 / (num8 + num4);
-                float num19 = num18 / a;
-                float num20 = 1f - num19 * num19;
-                float num21 = (num20 > 0f) ? (b * Mathf.Sqrt(num20)) : 0f;
-                float num22 = num3 * num7 / num8;
-                float num23 = num22 / b;
-                float num24 = 1f - num23 * num23;
-                float num25 = (num24 > 0f) ? (a * Mathf.Sqrt(num24)) : 0f;
-                float num26 = (num18 - num6) * (num18 - num6) + (num21 - num7) * (num21 - num7);
-                float num27 = (num25 - num6) * (num25 - num6) + (num22 - num7) * (num22 - num7);
-                if (num26 < num27)
-                {
-                    array[i].x = num18;
-                    array[i].y = num21;
-                }
-                else
-                {
-                    array[i].x = num25;
-                    array[i].y = num22;
-                }
-                if (array2[i].x < 0f)
-                {
-                    array[i].x = -array[i].x;
-                }
-                if (array2[i].y < 0f)
-                {
-                    array[i].y = -array[i].y;
-                }
-            }
-        }
-        for (int k = 0; k < array.Length; k++)
-        {
-            array[k] += @class.center;
-        }
-        return array;
-    }
-
-    private static float smethod_1(Vector2 point, Vector2 center, float a, float b)
-    {
-        Vector2 vector = point - center;
-        return Mathf.Atan2(vector.y * a, vector.x * b);
-    }
-
-    private static Vector2 smethod_2(float angle, Vector2 center, float a, float b)
-    {
-        return new Vector2(Mathf.Cos(angle) * a, Mathf.Sin(angle) * b) + center;
-    }
-
-    private float method_9(float angle, float a, float b)
-    {
-        return this.gclass368_0.LengthFromAngle((double)b, (double)a, angle * 57.29578f);
-    }
-
-    private float method_10(float pos, float a, float b)
-    {
-        return this.gclass368_0.AngleFromLength(b, a, pos) * 0.017453292f;
-    }
-
-    private void DrawMainWindow()
-    {
-        if (ImGui.Begin("My Window"))
-        {
-            ImGui.Checkbox("Show demo window", ref _showDemoWindow);
-
-            ImGui.Dummy(new Vector2(0, 20));
-            ImGui.Text("WEAPON BUILDS");
-
-            if (_myWeapon != null && _myWeapon.Count > 0)
-            {
-                var item = _itemsMap[_myWeapon[0].StaticId];
-                ImGui.Text(GetItemDisplayName(item));
-            }
-
-            if (ImGui.Checkbox(GetLocalizedText("Vital parts"), ref _vitalParts))
-            {
-                ToggleModClass(EModClass.Master);
-            }
-
-            if (ImGui.Checkbox(GetLocalizedText("Func mods"), ref _funcMods))
-            {
-                ToggleModClass(EModClass.Functional);
-            }
-
-            if (ImGui.Checkbox(GetLocalizedText("Gear parts"), ref _gearParts))
-            {
-                ToggleModClass(EModClass.Gear);
-            }
-
-            ImGui.Dummy(new Vector2(0, 20));
-
-            DrawWeaponRoots();
-
-            ImGui.End();
-        }
-    }
-
-    private void DrawWeaponRoots()
-    {
-        foreach (var key in _weaponTypeToWeaponIds.Keys)
-        {
-            var list = _weaponTypeToWeaponIds[key];
-
-            if (ImGui.TreeNode(key))
-            {
-                for (int i = 0; i < list.Count; i++)
-                {
-                    var weaponId = list[i];
-                    var item = _itemsMap[weaponId];
-                    var displayName = GetItemDisplayName(item);
-
-                    ImGui.AlignTextToFramePadding();
-                    ImGui.Text(displayName);
-
-                    if (ImGui.IsItemHovered())
-                    {
-                        ImGui.SetTooltip(weaponId);
-                    }
-
-                    if (ImGui.IsItemClicked())
-                    {
-                        GUIUtility.systemCopyBuffer = weaponId;
-                        Debug.Log(weaponId);
-                    }
-
-                    ImGui.SameLine();
-
-                    if (ImGui.Button($"Click me##{weaponId}"))
-                    {
-                        ExecuteInNextFrame(() =>
-                        {
-                            CreateNewWeapon(weaponId);
-                        });
-                    }
-                }
-
-                ImGui.TreePop();
-            }
-        }
-    }
-
-    private void DrawWeaponSlots()
-    {
-        var drawList = ImGui.GetBackgroundDrawList();
-
-        var thickness = 2f;
-        var circleNumSegments = 18;
-
-        var colorRed = ImGui.GetColorU32(new Vector4(255f, 0f, 0f, 255f));
-        var colorGreen = ImGui.GetColorU32(new Vector4(0f, 255f, 0f, 255f));
-        var colorBlue = ImGui.GetColorU32(new Vector4(0f, 0f, 255f, 255f));
-        var colorWhite = ImGui.GetColorU32(new Vector4(255f, 255f, 255f, 255f));
-
-        var screenSize = new Vector2(Screen.width, Screen.height);
-        var screenCenter = screenSize * 0.5f;
-
-        var canvasSize = _canvas.pixelRect.size / _canvas.scaleFactor;
-
-        var ellipseSize = _ellipseTransform.sizeDelta * 0.5f;
-
-        var major = screenSize.x * ellipseSize.x / canvasSize.x;
-        var minor = screenSize.y * ellipseSize.y / canvasSize.y;
-
-        ellipseSize.x = major;
-        ellipseSize.y = minor;
-
-        _ellipse.Center = screenCenter;
-        _ellipse.SemiMajor = ellipseSize.x;
-        _ellipse.SemiMinor = ellipseSize.y;
-        _ellipse.CalculatePoints();
-
-        this.vector2_0 = screenCenter;
-
-        /*
-        for (int i = 0, length = _ellipse.Points.Length; i < length; i++)
-        {
-            var a = _ellipse.Points[i];
-            var b = _ellipse.Points[(i + 1) % length];
-            drawList.AddLine(a, b, colorWhite, 1f);
-        }
-        */
-
-        for (int i = 0; i < _uiSlots.Count; i++)
-        {
-            var slot = _uiSlots[i];
-
-            if (!slot.IsVisible)
-            {
-                continue;
-            }
-
-            Vector2 position = Camera.main.WorldToScreenPoint(slot.Bone.position);
-            position.y = Screen.height - position.y;
-
-            slot.BoneScreenPosition = position;
-            slot.SlotScreenPosition = _ellipse.NearestPointTo(position);
-        }
-
-        if (_updatePositionsLikeEft)
-        {
-            UpdatePositions();
-        }
-
-        for (int i = 0; i < _uiSlots.Count; i++)
-        {
-            var slot = _uiSlots[i];
-
-            if (!slot.IsVisible)
-            {
-                continue;
-            }
-
-            var slotIsEmpty = slot.SelectedId == null;
-
-            var position = slot.BoneScreenPosition;
-
-            uint lineColor = colorWhite;
-
-            if (slot.ModClass == EModClass.Master)
-            {
-                var color = slotIsEmpty ? colorRed : colorBlue;
-                lineColor = color;
-
-                drawList.AddCircleFilled(position, _iconRadius, color, circleNumSegments);
-
-                var outerRadius = _iconRadius + 5f;
-                drawList.AddCircle(position, outerRadius, colorBlue, circleNumSegments, thickness);
-            }
-            else if (slot.ModClass == EModClass.Gear)
-            {
-                lineColor = colorGreen;
-
-                var size = Vector2.one * _iconRadius;
-
-                var rect = new Rect();
-                rect.position = position - size;
-                rect.size = size * 2f;
-
-                if (slotIsEmpty)
-                {
-                    drawList.AddRect(
-                        rect.min,
-                        rect.max,
-                        colorGreen,
-                        0,
-                        ImDrawFlags.Closed,
-                        thickness
-                    );
-                }
-                else
-                {
-                    drawList.AddRectFilled(rect.min, rect.max, colorGreen, 0);
-                }
-            }
-            else if (slot.ModClass == EModClass.Functional)
-            {
-                lineColor = colorWhite;
-
-                if (slotIsEmpty)
-                {
-                    drawList.AddCircle(
-                        position,
-                        _iconRadius,
-                        colorWhite,
-                        circleNumSegments,
-                        thickness
-                    );
-                }
-                else
-                {
-                    drawList.AddCircleFilled(position, _iconRadius, colorWhite, circleNumSegments);
-                }
-            }
-
-            drawList.AddLine(slot.BoneScreenPosition, slot.SlotScreenPosition, lineColor, 1f);
-
-            DrawSlotWindow(slot);
-        }
-    }
-
-    private void DrawSlotWindow(SlotView slot)
-    {
-        var windowFlags =
-            ImGuiWindowFlags.NoDecoration
-            | ImGuiWindowFlags.AlwaysAutoResize
-            | ImGuiWindowFlags.NoSavedSettings
-            | ImGuiWindowFlags.NoDocking;
-
-        ImGui.SetNextWindowPos(slot.SlotScreenPosition, ImGuiCond.Always);
-
-        var isEmpty = slot.SelectedId == null;
-
-        if (ImGui.Begin($"{slot.Id}##SLOT", windowFlags))
-        {
-            ImGui.TextDisabled($"{slot.SlotName} ({slot.ModClass})");
-
-            ImGui.AlignTextToFramePadding();
-
-            if (ImGui.ArrowButton(slot.Id, slot.IsOpened ? ImGuiDir.Up : ImGuiDir.Down))
-            {
-                if (!slot.IsOpened)
-                {
-                    CloseAllSlots();
-                }
-
-                slot.IsOpened = !slot.IsOpened;
-            }
-
-            ImGui.SameLine();
-
-            if (isEmpty)
-            {
-                ImGui.Text("None");
-            }
-            else
-            {
-                var item = _itemsMap[slot.SelectedId];
-                var displayName = GetItemDisplayName(item);
-                ImGui.Text(displayName);
-            }
-
-            if (!isEmpty)
-            {
-                ImGui.SameLine();
-
-                if (ImGui.Button($"None##{slot.Id}"))
-                {
-                    ExecuteInNextFrame(() =>
-                    {
-                        RemoveModuleFromSlot(slot);
-                    });
-                }
-            }
-
-            if (slot.IsOpened)
-            {
-                DrawSlotWindowModules(slot);
-            }
-
-            ImGui.End();
-        }
-
-        if (slot.ModClass == EModClass.Functional)
-        {
-            return;
-        }
-
-        windowFlags |= ImGuiWindowFlags.NoMouseInputs;
-
-        var position = slot.BoneScreenPosition;
-        position.x += _iconRadius * 2f;
-
-        ImGui.SetNextWindowPos(position, ImGuiCond.Always, new Vector2(0f, 0.5f));
-        ImGui.SetNextWindowBgAlpha(0.5f);
-
-        if (ImGui.Begin($"{slot.Id}##BONE", windowFlags))
-        {
-            ImGui.Text(slot.LocalizedSlotName);
-        }
-    }
-
-    private void DrawSlotWindowModules(SlotView slot)
-    {
-        var isEmpty = slot.SelectedId == null;
-
-        var moduleCount = slot.Modules.Count;
-
-        if (moduleCount == 0)
-        {
-            return;
-        }
-
-        if (moduleCount == 1 && !isEmpty)
-        {
-            return;
-        }
-
-        var maxLineHeight = 200f;
-        var lineHeight = ImGui.GetTextLineHeightWithSpacing();
-
-        var scrollOffset = ImGui.GetStyle().ScrollbarSize;
-
-        var height = Mathf.Min(maxLineHeight, lineHeight * 6);
-        height = Mathf.Min(height, lineHeight * moduleCount);
-        height += scrollOffset;
-
-        ImGui.BeginChild(
-            $"##Scroll-{slot.Id}",
-            new Vector2(0f, height),
-            ImGuiChildFlags.AutoResizeX,
-            ImGuiWindowFlags.HorizontalScrollbar
-        );
-
-        for (int i = 0; i < moduleCount; i++)
-        {
-            var moduleId = slot.Modules[i];
-
-            var isSelected = moduleId == slot.SelectedId;
-
-            if (isSelected)
-            {
-                ImGui.BeginDisabled();
-            }
-
-            var item = _itemsMap[moduleId];
-            var displayName = GetItemDisplayName(item);
-
-            if (ImGui.Button($"{displayName}##{moduleId}"))
-            {
-                ExecuteInNextFrame(() =>
-                {
-                    AttachModuleToSlot(slot, moduleId);
-                });
-            }
-
-            if (isSelected)
-            {
-                ImGui.EndDisabled();
-            }
-        }
-
-        ImGui.EndChild();
-    }
-
-    private void CreateNewWeapon(string weaponId)
+    public void CreateNewWeapon(string weaponId)
     {
         if (_myWeapon != null)
         {
-            for (int i = _myWeapon.Count - 1; i >= 0; i--)
+            for (int i = _myWeapon.Items.Count - 1; i >= 0; i--)
             {
-                var id = _myWeapon[i].Id;
+                var id = _myWeapon.Items[i].Id;
                 var instance = _dict2[id];
 
                 Destroy(instance.gameObject);
             }
 
-            _myWeapon.Clear();
+            _myWeapon.Items.Clear();
+
+            _myWeapon = null;
         }
 
         _dict2.Clear();
-        _uiSlots.Clear();
 
         foreach (var bundle in _bundleCache.Values)
         {
@@ -1093,7 +314,7 @@ public class TarkovBehaviour : MonoBehaviour
             StaticId = weaponId,
         };
 
-        _myWeapon.Add(root);
+        _myWeapon = new MyWeapon { Items = new List<MyWeaponPart> { root } };
 
         SpawnWeapon(_myWeapon);
     }
@@ -1106,7 +327,7 @@ public class TarkovBehaviour : MonoBehaviour
 
         var queue = new Queue<MyWeaponPart>();
 
-        foreach (var node in _myWeapon)
+        foreach (var node in _myWeapon.Items)
         {
             if (node.ParentId == part.Id)
             {
@@ -1119,7 +340,7 @@ public class TarkovBehaviour : MonoBehaviour
         {
             var currentNode = queue.Dequeue();
 
-            foreach (var node in _myWeapon)
+            foreach (var node in _myWeapon.Items)
             {
                 if (node.ParentId == currentNode.Id)
                 {
@@ -1132,14 +353,14 @@ public class TarkovBehaviour : MonoBehaviour
         return children;
     }
 
-    private void RemoveModuleFromSlot(SlotView slot)
+    public void RemoveModuleFromSlot(SlotView slot)
     {
         if (slot.SelectedId == null)
         {
             return;
         }
 
-        var part = _myWeapon.Find(x =>
+        var part = _myWeapon.Items.Find(x =>
             x.ParentId == slot.ParentId
             && x.StaticId == slot.SelectedId
             && x.SlotName == slot.SlotName
@@ -1151,8 +372,9 @@ public class TarkovBehaviour : MonoBehaviour
 
         var childrenIds = children.Select(x => x.Id).ToHashSet();
 
-        _myWeapon.RemoveAll(x => childrenIds.Contains(x.Id));
-        _uiSlots.RemoveAll(x => childrenIds.Contains(x.ParentId));
+        _myWeapon.Items.RemoveAll(x => childrenIds.Contains(x.Id));
+
+        OnWeaponPartRemoved?.Invoke(childrenIds);
 
         foreach (var id in childrenIds)
         {
@@ -1168,7 +390,7 @@ public class TarkovBehaviour : MonoBehaviour
         slot.SelectedId = null;
     }
 
-    private void AttachModuleToSlot(SlotView slot, string moduleStaticId)
+    public void AttachModuleToSlot(SlotView slot, string moduleStaticId)
     {
         if (slot.SelectedId != null)
         {
@@ -1185,16 +407,14 @@ public class TarkovBehaviour : MonoBehaviour
             StaticId = moduleStaticId,
         };
 
-        _myWeapon.Add(part);
+        _myWeapon.Items.Add(part);
 
         AttachWeaponPart(part);
 
-        AddViewSlots(part);
-
-        UpdateSlotsVisibility();
+        OnWeaponPartSpawned?.Invoke(part);
     }
 
-    private string GetLocalizedText(string key)
+    public string GetLocalizedText(string key)
     {
         if (_localeInterface == null)
         {
@@ -1207,45 +427,6 @@ public class TarkovBehaviour : MonoBehaviour
         }
 
         return key;
-    }
-
-    private string GetItemDisplayName(JObject item)
-    {
-        return item["_name"].ToObject<string>();
-    }
-
-    private void ToggleModClass(EModClass value)
-    {
-        _modVisibility ^= value;
-
-        UpdateSlotsVisibility();
-    }
-
-    private bool ModClassIsActive(EModClass modClass)
-    {
-        return (_modVisibility & modClass) > EModClass.None;
-    }
-
-    private void CloseAllSlots()
-    {
-        for (int i = 0; i < _uiSlots.Count; i++)
-        {
-            _uiSlots[i].IsOpened = false;
-        }
-    }
-
-    private void UpdateSlotsVisibility()
-    {
-        for (int i = 0; i < _uiSlots.Count; i++)
-        {
-            var slot = _uiSlots[i];
-            slot.IsVisible = ModClassIsActive(slot.ModClass);
-        }
-    }
-
-    private void ExecuteInNextFrame(Action action)
-    {
-        _actionQueue.Enqueue(action);
     }
 
     private static string GenerateId()
@@ -1273,6 +454,11 @@ public class SlotJson
 public class ItemFilterJson
 {
     public string[] Filter;
+}
+
+public class MyWeapon
+{
+    public List<MyWeaponPart> Items = new();
 }
 
 public class MyWeaponPart

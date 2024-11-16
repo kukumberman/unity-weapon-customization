@@ -1,0 +1,611 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using EFT.InventoryLogic;
+using ImGuiNET;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+
+public class WindowView : MonoBehaviour
+{
+    [SerializeField]
+    private TarkovBehaviour _controller;
+
+    [SerializeField]
+    private RectTransform _ellipseTransform;
+
+    [SerializeField]
+    private bool _updatePositionsLikeEft;
+
+    [SerializeField]
+    private BullshitParams _bullshitProps;
+
+    private MyWeaponRepository _weaponRepository;
+
+    private MyWeapon _myWeapon;
+
+    private Queue<Action> _actionQueue = new();
+
+    private bool _showDemoWindow = false;
+
+    private bool _vitalParts = true;
+    private bool _funcMods = true;
+    private bool _gearParts = true;
+
+    private EModClass _modVisibility = EModClass.All;
+
+    private List<SlotView> _uiSlots = new();
+
+    private float _iconRadius = 10f;
+
+    private Ellipse _ellipse = new Ellipse();
+
+    private Canvas _canvas = null;
+
+    private Vector2 _screenCenter = new Vector2(0, 0);
+
+    private void Awake()
+    {
+        _canvas = _ellipseTransform.GetComponentInParent<Canvas>();
+
+        _vitalParts = ModClassIsActive(EModClass.Master);
+        _funcMods = ModClassIsActive(EModClass.Functional);
+        _gearParts = ModClassIsActive(EModClass.Gear);
+    }
+
+    private void OnEnable()
+    {
+        UImGui.UImGuiUtility.Layout += OnLayout;
+
+        _controller.OnDataLoaded += Controller_OnDataLoaded;
+        _controller.OnWeaponSpawned += Controller_OnWeaponSpawned;
+        _controller.OnWeaponPartSpawned += Controller_OnWeaponPartSpawned;
+        _controller.OnWeaponPartRemoved += Controller_OnWeaponPartRemoved;
+    }
+
+    private void OnDisable()
+    {
+        UImGui.UImGuiUtility.Layout -= OnLayout;
+
+        _controller.OnDataLoaded -= Controller_OnDataLoaded;
+        _controller.OnWeaponSpawned -= Controller_OnWeaponSpawned;
+        _controller.OnWeaponPartSpawned -= Controller_OnWeaponPartSpawned;
+        _controller.OnWeaponPartRemoved -= Controller_OnWeaponPartRemoved;
+    }
+
+    private void Update()
+    {
+        while (_actionQueue.TryDequeue(out var action))
+        {
+            action.Invoke();
+        }
+    }
+
+    private void Controller_OnDataLoaded()
+    {
+        _weaponRepository = _controller.WeaponRepository;
+    }
+
+    private void Controller_OnWeaponSpawned(MyWeapon weapon)
+    {
+        _myWeapon = weapon;
+
+        RebuildViewSlots();
+    }
+
+    private void Controller_OnWeaponPartSpawned(MyWeaponPart part)
+    {
+        AddViewSlots(part);
+
+        UpdateSlotsVisibility();
+    }
+
+    private void Controller_OnWeaponPartRemoved(HashSet<string> childrenIds)
+    {
+        _uiSlots.RemoveAll(x => childrenIds.Contains(x.ParentId));
+    }
+
+    private void ExecuteInNextFrame(Action action)
+    {
+        _actionQueue.Enqueue(action);
+    }
+
+    private void OnLayout(UImGui.UImGui uImGui)
+    {
+        DrawMainWindow();
+
+        if (_showDemoWindow)
+        {
+            ImGui.ShowDemoWindow();
+        }
+
+        DrawWeaponSlots();
+    }
+
+    private void DrawMainWindow()
+    {
+        if (ImGui.Begin("My Window"))
+        {
+            ImGui.Checkbox("Show demo window", ref _showDemoWindow);
+
+            ImGui.Dummy(new Vector2(0, 20));
+            ImGui.Text("WEAPON BUILDS");
+
+            if (_myWeapon != null && _myWeapon.Items.Count > 0)
+            {
+                var item = _weaponRepository.GetItemById(_myWeapon.Items[0].StaticId);
+                ImGui.Text(GetItemDisplayName(item));
+            }
+
+            if (ImGui.Checkbox(_controller.GetLocalizedText("Vital parts"), ref _vitalParts))
+            {
+                ToggleModClass(EModClass.Master);
+            }
+
+            if (ImGui.Checkbox(_controller.GetLocalizedText("Func mods"), ref _funcMods))
+            {
+                ToggleModClass(EModClass.Functional);
+            }
+
+            if (ImGui.Checkbox(_controller.GetLocalizedText("Gear parts"), ref _gearParts))
+            {
+                ToggleModClass(EModClass.Gear);
+            }
+
+            ImGui.Dummy(new Vector2(0, 20));
+
+            DrawWeaponRoots();
+
+            ImGui.End();
+        }
+    }
+
+    private void DrawWeaponRoots()
+    {
+        foreach (var key in _weaponRepository.WeaponTypeToWeaponIds.Keys)
+        {
+            var list = _weaponRepository.WeaponTypeToWeaponIds[key];
+
+            if (ImGui.TreeNode(key))
+            {
+                for (int i = 0; i < list.Count; i++)
+                {
+                    var weaponId = list[i];
+                    var item = _weaponRepository.GetItemById(weaponId);
+                    var displayName = GetItemDisplayName(item);
+
+                    ImGui.AlignTextToFramePadding();
+                    ImGui.Text(displayName);
+
+                    if (ImGui.IsItemHovered())
+                    {
+                        ImGui.SetTooltip(weaponId);
+                    }
+
+                    if (ImGui.IsItemClicked())
+                    {
+                        GUIUtility.systemCopyBuffer = weaponId;
+                        Debug.Log(weaponId);
+                    }
+
+                    ImGui.SameLine();
+
+                    if (ImGui.Button($"Click me##{weaponId}"))
+                    {
+                        ExecuteInNextFrame(() =>
+                        {
+                            _controller.CreateNewWeapon(weaponId);
+                        });
+                    }
+                }
+
+                ImGui.TreePop();
+            }
+        }
+    }
+
+    private void DrawWeaponSlots()
+    {
+        var drawList = ImGui.GetBackgroundDrawList();
+
+        var thickness = 2f;
+        var circleNumSegments = 18;
+
+        var colorRed = ImGui.GetColorU32(new Vector4(255f, 0f, 0f, 255f));
+        var colorGreen = ImGui.GetColorU32(new Vector4(0f, 255f, 0f, 255f));
+        var colorBlue = ImGui.GetColorU32(new Vector4(0f, 0f, 255f, 255f));
+        var colorWhite = ImGui.GetColorU32(new Vector4(255f, 255f, 255f, 255f));
+
+        var screenSize = new Vector2(Screen.width, Screen.height);
+        _screenCenter = screenSize * 0.5f;
+
+        var canvasSize = _canvas.pixelRect.size / _canvas.scaleFactor;
+
+        var ellipseSize = _ellipseTransform.sizeDelta * 0.5f;
+
+        var major = screenSize.x * ellipseSize.x / canvasSize.x;
+        var minor = screenSize.y * ellipseSize.y / canvasSize.y;
+
+        ellipseSize.x = major;
+        ellipseSize.y = minor;
+
+        _ellipse.Center = _screenCenter;
+        _ellipse.SemiMajor = ellipseSize.x;
+        _ellipse.SemiMinor = ellipseSize.y;
+        _ellipse.CalculatePoints();
+
+        /*
+        for (int i = 0, length = _ellipse.Points.Length; i < length; i++)
+        {
+            var a = _ellipse.Points[i];
+            var b = _ellipse.Points[(i + 1) % length];
+            drawList.AddLine(a, b, colorWhite, 1f);
+        }
+        */
+
+        for (int i = 0; i < _uiSlots.Count; i++)
+        {
+            var slot = _uiSlots[i];
+
+            if (!slot.IsVisible)
+            {
+                continue;
+            }
+
+            Vector2 position = Camera.main.WorldToScreenPoint(slot.Bone.position);
+            position.y = Screen.height - position.y;
+
+            slot.BoneScreenPosition = position;
+            slot.SlotScreenPosition = _ellipse.NearestPointTo(position);
+        }
+
+        if (_updatePositionsLikeEft)
+        {
+            Bullshit.UpdatePositions(_ellipse, _uiSlots, _bullshitProps);
+        }
+
+        for (int i = 0; i < _uiSlots.Count; i++)
+        {
+            var slot = _uiSlots[i];
+
+            if (!slot.IsVisible)
+            {
+                continue;
+            }
+
+            var slotIsEmpty = slot.SelectedId == null;
+
+            var position = slot.BoneScreenPosition;
+
+            uint lineColor = colorWhite;
+
+            if (slot.ModClass == EModClass.Master)
+            {
+                var color = slotIsEmpty ? colorRed : colorBlue;
+                lineColor = color;
+
+                drawList.AddCircleFilled(position, _iconRadius, color, circleNumSegments);
+
+                var outerRadius = _iconRadius + 5f;
+                drawList.AddCircle(position, outerRadius, colorBlue, circleNumSegments, thickness);
+            }
+            else if (slot.ModClass == EModClass.Gear)
+            {
+                lineColor = colorGreen;
+
+                var size = Vector2.one * _iconRadius;
+
+                var rect = new Rect();
+                rect.position = position - size;
+                rect.size = size * 2f;
+
+                if (slotIsEmpty)
+                {
+                    drawList.AddRect(
+                        rect.min,
+                        rect.max,
+                        colorGreen,
+                        0,
+                        ImDrawFlags.Closed,
+                        thickness
+                    );
+                }
+                else
+                {
+                    drawList.AddRectFilled(rect.min, rect.max, colorGreen, 0);
+                }
+            }
+            else if (slot.ModClass == EModClass.Functional)
+            {
+                lineColor = colorWhite;
+
+                if (slotIsEmpty)
+                {
+                    drawList.AddCircle(
+                        position,
+                        _iconRadius,
+                        colorWhite,
+                        circleNumSegments,
+                        thickness
+                    );
+                }
+                else
+                {
+                    drawList.AddCircleFilled(position, _iconRadius, colorWhite, circleNumSegments);
+                }
+            }
+
+            drawList.AddLine(slot.BoneScreenPosition, slot.SlotScreenPosition, lineColor, 1f);
+
+            DrawSlotWindow(slot);
+        }
+    }
+
+    private void DrawSlotWindow(SlotView slot)
+    {
+        var windowFlags =
+            ImGuiWindowFlags.NoDecoration
+            | ImGuiWindowFlags.AlwaysAutoResize
+            | ImGuiWindowFlags.NoSavedSettings
+            | ImGuiWindowFlags.NoDocking;
+
+        ImGui.SetNextWindowPos(slot.SlotScreenPosition, ImGuiCond.Always);
+
+        var isEmpty = slot.SelectedId == null;
+
+        if (ImGui.Begin($"{slot.Id}##SLOT", windowFlags))
+        {
+            ImGui.TextDisabled($"{slot.SlotName} ({slot.ModClass})");
+
+            ImGui.AlignTextToFramePadding();
+
+            if (ImGui.ArrowButton(slot.Id, slot.IsOpened ? ImGuiDir.Up : ImGuiDir.Down))
+            {
+                if (!slot.IsOpened)
+                {
+                    CloseAllSlots();
+                }
+
+                slot.IsOpened = !slot.IsOpened;
+            }
+
+            ImGui.SameLine();
+
+            if (isEmpty)
+            {
+                ImGui.Text("None");
+            }
+            else
+            {
+                var item = _weaponRepository.GetItemById(slot.SelectedId);
+                var displayName = GetItemDisplayName(item);
+                ImGui.Text(displayName);
+            }
+
+            if (!isEmpty)
+            {
+                ImGui.SameLine();
+
+                if (ImGui.Button($"None##{slot.Id}"))
+                {
+                    ExecuteInNextFrame(() =>
+                    {
+                        _controller.RemoveModuleFromSlot(slot);
+                    });
+                }
+            }
+
+            if (slot.IsOpened)
+            {
+                DrawSlotWindowModules(slot);
+            }
+
+            ImGui.End();
+        }
+
+        if (slot.ModClass == EModClass.Functional)
+        {
+            return;
+        }
+
+        windowFlags |= ImGuiWindowFlags.NoMouseInputs;
+
+        var position = slot.BoneScreenPosition;
+        position.x += _iconRadius * 2f;
+
+        ImGui.SetNextWindowPos(position, ImGuiCond.Always, new Vector2(0f, 0.5f));
+        ImGui.SetNextWindowBgAlpha(0.5f);
+
+        if (ImGui.Begin($"{slot.Id}##BONE", windowFlags))
+        {
+            ImGui.Text(slot.LocalizedSlotName);
+        }
+    }
+
+    private void DrawSlotWindowModules(SlotView slot)
+    {
+        var isEmpty = slot.SelectedId == null;
+
+        var moduleCount = slot.Modules.Count;
+
+        if (moduleCount == 0)
+        {
+            return;
+        }
+
+        if (moduleCount == 1 && !isEmpty)
+        {
+            return;
+        }
+
+        var maxLineHeight = 200f;
+        var lineHeight = ImGui.GetTextLineHeightWithSpacing();
+
+        var scrollOffset = ImGui.GetStyle().ScrollbarSize;
+
+        var height = Mathf.Min(maxLineHeight, lineHeight * 6);
+        height = Mathf.Min(height, lineHeight * moduleCount);
+        height += scrollOffset;
+
+        ImGui.BeginChild(
+            $"##Scroll-{slot.Id}",
+            new Vector2(0f, height),
+            ImGuiChildFlags.AutoResizeX,
+            ImGuiWindowFlags.HorizontalScrollbar
+        );
+
+        for (int i = 0; i < moduleCount; i++)
+        {
+            var moduleId = slot.Modules[i];
+
+            var isSelected = moduleId == slot.SelectedId;
+
+            if (isSelected)
+            {
+                ImGui.BeginDisabled();
+            }
+
+            var item = _weaponRepository.GetItemById(moduleId);
+            var displayName = GetItemDisplayName(item);
+
+            if (ImGui.Button($"{displayName}##{moduleId}"))
+            {
+                ExecuteInNextFrame(() =>
+                {
+                    _controller.AttachModuleToSlot(slot, moduleId);
+                });
+            }
+
+            if (isSelected)
+            {
+                ImGui.EndDisabled();
+            }
+        }
+
+        ImGui.EndChild();
+    }
+
+    private void CloseAllSlots()
+    {
+        for (int i = 0; i < _uiSlots.Count; i++)
+        {
+            _uiSlots[i].IsOpened = false;
+        }
+    }
+
+    private void RebuildViewSlots()
+    {
+        _uiSlots.Clear();
+
+        for (int i = 0; i < _myWeapon.Items.Count; i++)
+        {
+            AddViewSlots(_myWeapon.Items[i]);
+        }
+
+        for (int i = 0; i < _uiSlots.Count; i++)
+        {
+            var slot = _uiSlots[i];
+
+            var part = _myWeapon.Items.Find(x =>
+                x.ParentId == slot.ParentId && x.SlotName == slot.SlotName
+            );
+
+            if (part != null)
+            {
+                slot.SelectedId = part.StaticId;
+            }
+            else
+            {
+                slot.SelectedId = null;
+            }
+        }
+
+        UpdateSlotsVisibility();
+    }
+
+    private void AddViewSlots(MyWeaponPart part)
+    {
+        if (!_weaponRepository.TryGetItem(part.StaticId, out var item))
+        {
+            return;
+        }
+
+        var slots = item["_props"]["Slots"].ToObject<SlotJson[]>();
+
+        if (slots == null)
+        {
+            return;
+        }
+
+        if (slots.Length == 0)
+        {
+            return;
+        }
+
+        var instance = _controller.GetBone(part.Id);
+
+        _uiSlots.AddRange(
+            slots.Select(x =>
+            {
+                var modType = EWeaponModType.mod_tactical;
+
+                try
+                {
+                    modType = (EWeaponModType)Enum.Parse(typeof(EWeaponModType), x._name);
+                }
+                catch { }
+
+                var slotView = new SlotView
+                {
+                    Id = x._id,
+                    ParentId = part.Id,
+                    Bone = UnityTransformUtility.FindChildByNameRecursive(
+                        instance.transform,
+                        x._name
+                    ),
+                    IsVisible = true,
+                    IsOpened = false,
+                    SlotName = x._name,
+                    Required = x._required,
+                    LocalizedSlotName = _controller.GetLocalizedText(x._name.ToUpper()),
+                    ModClass = x._required
+                        ? EModClass.Master
+                        : TarkovUtility.GetSlotModClass(modType),
+                    SelectedId = null,
+                    Modules = new List<string>(),
+                };
+
+                var modules = x._props.filters[0].Filter;
+                slotView.Modules.AddRange(modules);
+
+                return slotView;
+            })
+        );
+    }
+
+    private void UpdateSlotsVisibility()
+    {
+        for (int i = 0; i < _uiSlots.Count; i++)
+        {
+            var slot = _uiSlots[i];
+            slot.IsVisible = ModClassIsActive(slot.ModClass);
+        }
+    }
+
+    private void ToggleModClass(EModClass value)
+    {
+        _modVisibility ^= value;
+
+        UpdateSlotsVisibility();
+    }
+
+    private bool ModClassIsActive(EModClass modClass)
+    {
+        return (_modVisibility & modClass) > EModClass.None;
+    }
+
+    private static string GetItemDisplayName(JObject item)
+    {
+        return item["_name"].ToObject<string>();
+    }
+}

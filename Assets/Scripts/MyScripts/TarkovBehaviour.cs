@@ -936,6 +936,11 @@ public class TarkovBehaviour : MonoBehaviour
 
             if (ImGui.ArrowButton(slot.Id, slot.IsOpened ? ImGuiDir.Up : ImGuiDir.Down))
             {
+                if (!slot.IsOpened)
+                {
+                    CloseAllSlots();
+                }
+
                 slot.IsOpened = !slot.IsOpened;
             }
 
@@ -1219,6 +1224,14 @@ public class TarkovBehaviour : MonoBehaviour
     private bool ModClassIsActive(EModClass modClass)
     {
         return (_modVisibility & modClass) > EModClass.None;
+    }
+
+    private void CloseAllSlots()
+    {
+        for (int i = 0; i < _uiSlots.Count; i++)
+        {
+            _uiSlots[i].IsOpened = false;
+        }
     }
 
     private void UpdateSlotsVisibility()

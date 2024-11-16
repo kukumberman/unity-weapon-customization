@@ -47,7 +47,7 @@ public class TarkovBehaviour : MonoBehaviour
     public MyWeaponRepository WeaponRepository => _weaponRepository;
     public GeneralSettings Settings { get; private set; } = new();
 
-    private void Awake()
+    private void Start()
     {
         LoadDatabaseJson();
 

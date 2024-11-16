@@ -488,6 +488,7 @@ public class TarkovBehaviour : MonoBehaviour
 
     // "assets/content/weapons/..." -> "Assets/Content/Weapons/..."
     // "assets/content/items/..." -> "Assets/Content/Items/..."
+    // maybe use same implementation as original method "FixAssetName(this AssetBundle bundle, string assetName)"
     private static readonly int[] UpperCaseIndexes = new int[] { 0, 7, 15 };
 
     private static string FixAssetName(string bundleName)

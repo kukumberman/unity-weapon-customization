@@ -107,8 +107,6 @@ public static class Bullshit
 
     private static Vector2[] smethod_3(Vector2[] points, Vector2 center, float a, float b)
     {
-        Class2032 @class = new Class2032();
-        @class.center = center;
         if (a <= 0f || b <= 0f)
         {
             throw new ArgumentException("Axes of the ellipse must be positive");
@@ -126,8 +124,8 @@ public static class Bullshit
         float num4 = (a - b) * (a + b);
         float num5 = 1f / num4;
         Vector2[] array2 = points
-            .Select(new Func<Vector2, Vector2>(@class.method_0))
-            .ToArray<Vector2>();
+            .Select(new Func<Vector2, Vector2>(point => point - center))
+            .ToArray();
         for (int i = 0; i < num; i++)
         {
             float num6 = Mathf.Abs(array2[i].x);
@@ -200,7 +198,7 @@ public static class Bullshit
         }
         for (int k = 0; k < array.Length; k++)
         {
-            array[k] += @class.center;
+            array[k] += center;
         }
         return array;
     }

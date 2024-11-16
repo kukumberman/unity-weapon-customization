@@ -485,15 +485,3 @@ public sealed class SlotView
     public string SelectedId;
     public List<string> Modules;
 }
-
-public sealed class Class2032
-{
-    public Vector2 center;
-
-    public Class2032() { }
-
-    internal Vector2 method_0(Vector2 point)
-    {
-        return point - this.center;
-    }
-}

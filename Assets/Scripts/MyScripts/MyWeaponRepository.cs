@@ -1,7 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
-using UnityEngine;
 
 public sealed class MyWeaponRepository
 {
@@ -9,7 +8,8 @@ public sealed class MyWeaponRepository
     private Dictionary<string, JObject> _itemsMap;
     private Dictionary<string, List<string>> _weaponTypeToWeaponIds;
 
-    public Dictionary<string, List<string>> WeaponTypeToWeaponIds => _weaponTypeToWeaponIds;
+    public string[] WeaponTypes { get; private set; }
+    public int WeaponCount { get; private set; }
 
     public bool TryGetItem(string staticId, out JObject item)
     {
@@ -30,6 +30,11 @@ public sealed class MyWeaponRepository
         PopulateWeapons();
     }
 
+    public List<string> GetWeaponList(string weaponType)
+    {
+        return _weaponTypeToWeaponIds[weaponType];
+    }
+
     private void PopulateWeapons()
     {
         var tempNamesOfTreeType = new List<string>();
@@ -47,8 +52,6 @@ public sealed class MyWeaponRepository
                 weaponIds.Add(id);
             }
         }
-
-        Debug.Log(weaponIds.Count);
 
         _weaponTypeToWeaponIds = new();
 
@@ -69,6 +72,9 @@ public sealed class MyWeaponRepository
                 _weaponTypeToWeaponIds.Add(weaponType, newList);
             }
         }
+
+        WeaponTypes = _weaponTypeToWeaponIds.Keys.ToArray();
+        WeaponCount = weaponIds.Count;
     }
 
     private void TraverseTypeTreeNonAlloc(string id, List<string> names)

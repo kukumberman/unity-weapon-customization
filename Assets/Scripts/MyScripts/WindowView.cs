@@ -162,11 +162,15 @@ public class WindowView : MonoBehaviour
 
     private void DrawWeaponRoots()
     {
-        foreach (var key in _weaponRepository.WeaponTypeToWeaponIds.Keys)
-        {
-            var list = _weaponRepository.WeaponTypeToWeaponIds[key];
+        ImGui.Text($"Weapons ({_weaponRepository.WeaponCount})");
 
-            if (ImGui.TreeNode(key))
+        foreach (var weaponType in _weaponRepository.WeaponTypes)
+        {
+            var list = _weaponRepository.GetWeaponList(weaponType);
+
+            var name = $"{weaponType} ({list.Count})";
+
+            if (ImGui.TreeNode(name))
             {
                 for (int i = 0; i < list.Count; i++)
                 {

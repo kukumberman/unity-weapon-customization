@@ -978,6 +978,8 @@ public class TarkovBehaviour : MonoBehaviour
             return;
         }
 
+        windowFlags |= ImGuiWindowFlags.NoMouseInputs;
+
         var position = slot.BoneScreenPosition;
         position.x += _iconRadius * 2f;
 

@@ -1,4 +1,5 @@
 using EFT.UI.WeaponModding;
+using ImGuiNET;
 using UnityEngine;
 
 public class DraggableWeaponPreview : MonoBehaviour
@@ -25,6 +26,11 @@ public class DraggableWeaponPreview : MonoBehaviour
 
         if (_isDragging)
         {
+            if (ImGui.GetIO().WantCaptureMouse)
+            {
+                return;
+            }
+
             Vector2 currentMousePosition = Input.mousePosition;
             _delta = currentMousePosition - _lastMousePosition;
             _lastMousePosition = currentMousePosition;

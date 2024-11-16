@@ -84,6 +84,8 @@ public class WindowView : MonoBehaviour
     private void Controller_OnDataLoaded()
     {
         _weaponRepository = _controller.WeaponRepository;
+
+        _controller.Settings.KeepBundleCacheInMemory = true;
     }
 
     private void Controller_OnWeaponSpawned(MyWeapon weapon)
@@ -127,6 +129,8 @@ public class WindowView : MonoBehaviour
         if (ImGui.Begin("My Window"))
         {
             ImGui.Checkbox("Show demo window", ref _showDemoWindow);
+
+            DrawSettings();
 
             ImGui.Dummy(new Vector2(0, 20));
             ImGui.Text("WEAPON BUILDS");
@@ -205,6 +209,26 @@ public class WindowView : MonoBehaviour
 
                 ImGui.TreePop();
             }
+        }
+    }
+
+    private void DrawSettings()
+    {
+        if (
+            ImGui.Checkbox(
+                "Keep bundle cache in memory",
+                ref _controller.Settings.KeepBundleCacheInMemory
+            )
+        )
+        {
+            // todo: value changed, save persistent settings
+        }
+
+        if (ImGui.IsItemHovered())
+        {
+            ImGui.SetTooltip(
+                "When enabled - provides faster load time for objects, but consumes more RAM in long-time perspective"
+            );
         }
     }
 

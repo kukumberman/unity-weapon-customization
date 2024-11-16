@@ -45,6 +45,7 @@ public class TarkovBehaviour : MonoBehaviour
     private MyWeapon _myWeapon;
 
     public MyWeaponRepository WeaponRepository => _weaponRepository;
+    public GeneralSettings Settings { get; private set; } = new();
 
     private void Awake()
     {
@@ -62,6 +63,11 @@ public class TarkovBehaviour : MonoBehaviour
         {
             CreateNewWeapon(_weaponRootId);
         }
+    }
+
+    private void OnDestroy()
+    {
+        UnloadAndClearBundleCache();
     }
 
     private void Update()
@@ -341,12 +347,10 @@ public class TarkovBehaviour : MonoBehaviour
 
         _dict2.Clear();
 
-        foreach (var bundle in _bundleCache.Values)
+        if (!Settings.KeepBundleCacheInMemory)
         {
-            bundle.Unload(true);
+            UnloadAndClearBundleCache();
         }
-
-        _bundleCache.Clear();
 
         var root = new MyWeaponPart
         {
@@ -501,6 +505,16 @@ public class TarkovBehaviour : MonoBehaviour
 
         return new string(charArray);
     }
+
+    private void UnloadAndClearBundleCache()
+    {
+        foreach (var bundle in _bundleCache.Values)
+        {
+            bundle.Unload(true);
+        }
+
+        _bundleCache.Clear();
+    }
 }
 
 public class SlotJson
@@ -552,4 +566,9 @@ public sealed class SlotView
     public EModClass ModClass;
     public string SelectedId;
     public List<string> Modules;
+}
+
+public sealed class GeneralSettings
+{
+    public bool KeepBundleCacheInMemory;
 }

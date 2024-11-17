@@ -61,6 +61,7 @@ public class WindowView : MonoBehaviour
         _controller.OnWeaponSpawned += Controller_OnWeaponSpawned;
         _controller.OnWeaponPartSpawned += Controller_OnWeaponPartSpawned;
         _controller.OnWeaponPartRemoved += Controller_OnWeaponPartRemoved;
+        _controller.OnCleared += Controller_OnCleared;
     }
 
     private void OnDisable()
@@ -71,6 +72,7 @@ public class WindowView : MonoBehaviour
         _controller.OnWeaponSpawned -= Controller_OnWeaponSpawned;
         _controller.OnWeaponPartSpawned -= Controller_OnWeaponPartSpawned;
         _controller.OnWeaponPartRemoved -= Controller_OnWeaponPartRemoved;
+        _controller.OnCleared -= Controller_OnCleared;
     }
 
     private void Update()
@@ -107,6 +109,13 @@ public class WindowView : MonoBehaviour
         _uiSlots.RemoveAll(x => childrenIds.Contains(x.ParentId));
     }
 
+    private void Controller_OnCleared()
+    {
+        _myWeapon = null;
+
+        _uiSlots.Clear();
+    }
+
     private void ExecuteInNextFrame(Action action)
     {
         _actionQueue.Enqueue(action);
@@ -137,6 +146,22 @@ public class WindowView : MonoBehaviour
 
             if (_myWeapon != null && _myWeapon.Items.Count > 0)
             {
+                if (ImGui.Button("Clear weapon"))
+                {
+                    ExecuteInNextFrame(() =>
+                    {
+                        _controller.ClearWeapon();
+                    });
+                }
+
+                if (ImGui.Button("Clear weapon and cache"))
+                {
+                    ExecuteInNextFrame(() =>
+                    {
+                        _controller.ClearWeaponAndCache();
+                    });
+                }
+
                 var item = _weaponRepository.GetItemById(_myWeapon.Items[0].StaticId);
                 ImGui.Text(GetItemDisplayName(item));
             }

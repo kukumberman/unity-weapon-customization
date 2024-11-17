@@ -12,6 +12,7 @@ public class TarkovBehaviour : MonoBehaviour
     public event Action<MyWeapon> OnWeaponSpawned;
     public event Action<MyWeaponPart> OnWeaponPartSpawned;
     public event Action<HashSet<string>> OnWeaponPartRemoved;
+    public event Action OnCleared;
 
     [SerializeField]
     private string _configFile;
@@ -345,22 +346,7 @@ public class TarkovBehaviour : MonoBehaviour
 
     public void CreateNewWeapon(string weaponId)
     {
-        if (_myWeapon != null)
-        {
-            for (int i = _myWeapon.Items.Count - 1; i >= 0; i--)
-            {
-                var id = _myWeapon.Items[i].Id;
-                var instance = _dict2[id];
-
-                Destroy(instance.gameObject);
-            }
-
-            _myWeapon.Items.Clear();
-
-            _myWeapon = null;
-        }
-
-        _dict2.Clear();
+        ClearWeapon();
 
         if (!Settings.KeepBundleCacheInMemory)
         {
@@ -378,6 +364,35 @@ public class TarkovBehaviour : MonoBehaviour
         _myWeapon = new MyWeapon { Items = new List<MyWeaponPart> { root } };
 
         SpawnWeapon(_myWeapon);
+    }
+
+    public void ClearWeaponAndCache()
+    {
+        ClearWeapon();
+
+        UnloadAndClearBundleCache();
+    }
+
+    public void ClearWeapon()
+    {
+        if (_myWeapon != null)
+        {
+            for (int i = _myWeapon.Items.Count - 1; i >= 0; i--)
+            {
+                var id = _myWeapon.Items[i].Id;
+                var instance = _dict2[id];
+
+                Destroy(instance.gameObject);
+            }
+
+            _myWeapon.Items.Clear();
+
+            _myWeapon = null;
+        }
+
+        _dict2.Clear();
+
+        OnCleared?.Invoke();
     }
 
     private List<MyWeaponPart> GetChildsOf(MyWeaponPart part)

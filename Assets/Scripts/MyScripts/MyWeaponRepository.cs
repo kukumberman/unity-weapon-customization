@@ -4,12 +4,23 @@ using Newtonsoft.Json.Linq;
 
 public sealed class MyWeaponRepository
 {
+    private readonly IDatabaseProvider _databaseProvider;
+
     private List<JObject> _items;
     private Dictionary<string, JObject> _itemsMap;
     private Dictionary<string, List<string>> _weaponTypeToWeaponIds;
+    private Dictionary<string, string> _weaponIdToWeaponType;
+    private Dictionary<string, List<string>> _weaponTypeToWeaponPresets;
+    private Dictionary<string, MyWeapon> _weaponPresetsById;
 
     public string[] WeaponTypes { get; private set; }
     public int WeaponCount { get; private set; }
+    public int WeaponPresetCount { get; private set; }
+
+    public MyWeaponRepository(IDatabaseProvider provider)
+    {
+        _databaseProvider = provider;
+    }
 
     public bool TryGetItem(string staticId, out JObject item)
     {
@@ -21,13 +32,45 @@ public sealed class MyWeaponRepository
         return _itemsMap[staticId];
     }
 
-    public void Create(List<JObject> items)
+    public void Create()
     {
-        _items = items;
+        _items = _databaseProvider.GetItems();
 
-        _itemsMap = items.ToDictionary((x) => x["_id"].ToString());
+        _itemsMap = _items.ToDictionary((x) => x["_id"].ToString());
 
         PopulateWeapons();
+
+        var presets = _databaseProvider.GetPresets();
+
+        _weaponTypeToWeaponPresets = new();
+        _weaponPresetsById = new();
+
+        for (int i = 0; i < WeaponTypes.Length; i++)
+        {
+            _weaponTypeToWeaponPresets.Add(WeaponTypes[i], new());
+        }
+
+        for (int i = 0; i < presets.Count; i++)
+        {
+            var preset = presets[i];
+
+            var rootId = preset.Items[0].StaticId;
+
+            if (!_weaponIdToWeaponType.TryGetValue(rootId, out var weaponType))
+            {
+                continue;
+            }
+
+            var list = _weaponTypeToWeaponPresets[weaponType];
+            list.Add(preset.Id);
+
+            _weaponPresetsById.Add(preset.Id, preset);
+        }
+
+        WeaponPresetCount = _weaponTypeToWeaponPresets.Values.Aggregate(
+            0,
+            (accumulator, list) => accumulator + list.Count
+        );
     }
 
     public List<string> GetWeaponList(string weaponType)
@@ -35,8 +78,25 @@ public sealed class MyWeaponRepository
         return _weaponTypeToWeaponIds[weaponType];
     }
 
+    public List<string> GetWeaponPresetList(string weaponType)
+    {
+        return _weaponTypeToWeaponPresets[weaponType];
+    }
+
+    public MyWeapon GetWeaponPresetById(string id)
+    {
+        if (_weaponPresetsById.TryGetValue(id, out var preset))
+        {
+            return preset;
+        }
+
+        return null;
+    }
+
     private void PopulateWeapons()
     {
+        _weaponIdToWeaponType = new();
+
         var tempNamesOfTreeType = new List<string>();
 
         var weaponIds = new List<string>();
@@ -50,6 +110,9 @@ public sealed class MyWeaponRepository
             if (tempNamesOfTreeType.Count == 5 && tempNamesOfTreeType[2] == "Weapon")
             {
                 weaponIds.Add(id);
+
+                var weaponType = tempNamesOfTreeType[1];
+                _weaponIdToWeaponType.Add(id, weaponType);
             }
         }
 
@@ -58,9 +121,8 @@ public sealed class MyWeaponRepository
         for (int i = 0; i < weaponIds.Count; i++)
         {
             var id = weaponIds[i];
-            TraverseTypeTreeNonAlloc(id, tempNamesOfTreeType);
 
-            var weaponType = tempNamesOfTreeType[1];
+            var weaponType = _weaponIdToWeaponType[id];
 
             if (_weaponTypeToWeaponIds.TryGetValue(weaponType, out var list))
             {

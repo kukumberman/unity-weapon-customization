@@ -183,7 +183,11 @@ public class WindowView : MonoBehaviour
 
             ImGui.Dummy(new Vector2(0, 20));
 
-            DrawWeaponRoots();
+            if (_weaponRepository != null)
+            {
+                DrawWeaponRoots();
+                DrawWeaponPresets();
+            }
 
             ImGui.End();
         }
@@ -228,6 +232,53 @@ public class WindowView : MonoBehaviour
                         ExecuteInNextFrame(() =>
                         {
                             _controller.CreateNewWeapon(weaponId);
+                        });
+                    }
+                }
+
+                ImGui.TreePop();
+            }
+        }
+    }
+
+    private void DrawWeaponPresets()
+    {
+        ImGui.Text($"Weapon presets ({_weaponRepository.WeaponPresetCount})");
+
+        foreach (var weaponType in _weaponRepository.WeaponTypes)
+        {
+            var list = _weaponRepository.GetWeaponPresetList(weaponType);
+
+            var name = $"{weaponType} ({list.Count})";
+
+            if (ImGui.TreeNode(name))
+            {
+                for (int i = 0; i < list.Count; i++)
+                {
+                    var presetId = list[i];
+                    var preset = _weaponRepository.GetWeaponPresetById(presetId);
+
+                    ImGui.AlignTextToFramePadding();
+                    ImGui.Text(preset.PresetName);
+
+                    if (ImGui.IsItemHovered())
+                    {
+                        ImGui.SetTooltip(presetId);
+                    }
+
+                    if (ImGui.IsItemClicked())
+                    {
+                        GUIUtility.systemCopyBuffer = presetId;
+                        Debug.Log(presetId);
+                    }
+
+                    ImGui.SameLine();
+
+                    if (ImGui.Button($"Click me##{presetId}"))
+                    {
+                        ExecuteInNextFrame(() =>
+                        {
+                            _controller.CreateNewWeapon(preset);
                         });
                     }
                 }
@@ -583,7 +634,14 @@ public class WindowView : MonoBehaviour
             return;
         }
 
-        var slots = item["_props"]["Slots"].ToObject<SlotJson[]>();
+        var slotsObj = item["_props"]["Slots"];
+
+        if (slotsObj == null)
+        {
+            return;
+        }
+
+        var slots = slotsObj.ToObject<SlotJson[]>();
 
         if (slots == null)
         {

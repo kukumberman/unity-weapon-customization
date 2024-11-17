@@ -95,11 +95,10 @@ public class TarkovBehaviour : MonoBehaviour
         var json = File.ReadAllText(Path.Combine(Application.streamingAssetsPath, _configFile));
         _gameConfig = JsonConvert.DeserializeObject<GameConfig>(json);
 
-        var provider = GetDatabaseProvider(_gameConfig.DatabaseType);
-        var items = provider.GetItems(_gameConfig);
+        var provider = GetDatabaseProvider(_gameConfig);
 
-        _weaponRepository = new MyWeaponRepository();
-        _weaponRepository.Create(items);
+        _weaponRepository = new MyWeaponRepository(provider);
+        _weaponRepository.Create();
 
         //var pathToJson = Path.Combine(_directoryOfDbJson, "locales", "en", "interface.json");
         //var localeInterfaceJson = File.ReadAllText(pathToJson);
@@ -195,13 +194,19 @@ public class TarkovBehaviour : MonoBehaviour
 
     private void AttachWeaponPart(MyWeaponPart part)
     {
-        var instance = SpawnWeaponPart(part.StaticId);
-
-        _dict2.Add(part.Id, instance);
-
         var parent = _dict2[part.ParentId];
 
         var slot = UnityTransformUtility.FindChildByNameRecursive(parent.transform, part.SlotName);
+
+        if (slot == null)
+        {
+            Debug.LogWarning($"Slot '{part.SlotName}' not found", parent.transform);
+            return;
+        }
+
+        var instance = SpawnWeaponPart(part.StaticId);
+
+        _dict2.Add(part.Id, instance);
 
         instance.transform.SetParent(slot.transform);
 
@@ -254,14 +259,17 @@ public class TarkovBehaviour : MonoBehaviour
             Debug.Log("Using alternative name for loading prefab from bundle");
 
             var fixedName = FixAssetName(bundle, assetName);
-            prefab = bundle.LoadAsset<GameObject>(fixedName);
+            if (fixedName != null)
+            {
+                prefab = bundle.LoadAsset<GameObject>(fixedName);
+            }
         }
 
         if (prefab == null)
         {
             var names = bundle.GetAllAssetNames();
 
-            Debug.LogWarning("Prefab not found in bundle");
+            Debug.LogError("Prefab not found in bundle");
             Debug.Log(assetName);
             Debug.Log(bundle.name);
             Debug.Log($"This bundle have {names.Length} assets");
@@ -366,6 +374,24 @@ public class TarkovBehaviour : MonoBehaviour
         SpawnWeapon(_myWeapon);
     }
 
+    public void CreateNewWeapon(MyWeapon weapon)
+    {
+        ClearWeapon();
+
+        if (!Settings.KeepBundleCacheInMemory)
+        {
+            UnloadAndClearBundleCache();
+        }
+
+        _myWeapon = new MyWeapon
+        {
+            Id = weapon.Id,
+            PresetName = weapon.PresetName,
+            Items = new List<MyWeaponPart>(weapon.Items),
+        };
+        SpawnWeapon(_myWeapon);
+    }
+
     public void ClearWeaponAndCache()
     {
         ClearWeapon();
@@ -384,8 +410,6 @@ public class TarkovBehaviour : MonoBehaviour
 
                 Destroy(instance.gameObject);
             }
-
-            _myWeapon.Items.Clear();
 
             _myWeapon = null;
         }
@@ -510,12 +534,12 @@ public class TarkovBehaviour : MonoBehaviour
         return Guid.NewGuid().ToString();
     }
 
-    private IDatabaseProvider GetDatabaseProvider(string type)
+    private IDatabaseProvider GetDatabaseProvider(GameConfig config)
     {
-        return type switch
+        return config.DatabaseType switch
         {
-            "JET" => new JetDatabaseProvider(),
-            "SPT" => new SptDatabaseProvider(),
+            "JET" => new JetDatabaseProvider(config),
+            "SPT" => new SptDatabaseProvider(config),
             _ => null,
         };
     }
@@ -535,6 +559,8 @@ public class TarkovBehaviour : MonoBehaviour
                 return name;
             }
         }
+
+        Debug.LogError($"'{assetName}' not found in AssetBundle '{bundle.name}' ");
 
         return null;
     }
@@ -585,6 +611,8 @@ public class ItemFilterJson
 
 public class MyWeapon
 {
+    public string Id;
+    public string PresetName;
     public List<MyWeaponPart> Items = new();
 }
 

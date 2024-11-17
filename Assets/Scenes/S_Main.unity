@@ -587,7 +587,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _configFile: config.spt.example.json
-  _material: {fileID: 2100000, guid: c319faf21e4bb1947af80f2ed07a4260, type: 2}
+  _overrideMaterial: 1
+  _materials:
+  - {fileID: -876546973899608171, guid: 8706a6599cb63bf4c8a2fda1a687c887, type: 3}
+  - {fileID: 2100000, guid: de5454f15bfc7ee489d69ebe6b2520f1, type: 2}
+  - {fileID: -876546973899608171, guid: f2167213cfe594d42ab3ed54bb15ff20, type: 3}
+  - {fileID: -876546973899608171, guid: 935073f61d7a1ca449fd16cd7df53896, type: 3}
+  - {fileID: -876546973899608171, guid: 71f2652b3b4cdac4aa1c5ebe8809f9e0, type: 3}
+  - {fileID: -876546973899608171, guid: 80d8870e77b9b5e41870971d7a49d8d5, type: 3}
   _weaponRootId: 5447a9cd4bdc2dbd208b4567
   _textAsset: {fileID: 4900000, guid: c423d4a82397a9649a05df784754865d, type: 3}
   _weaponPreview: {fileID: 821872639}

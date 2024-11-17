@@ -17,7 +17,10 @@ public class TarkovBehaviour : MonoBehaviour
     private string _configFile;
 
     [SerializeField]
-    private Material _material;
+    private bool _overrideMaterial;
+
+    [SerializeField]
+    private List<Material> _materials;
 
     [SerializeField]
     private string _weaponRootId;
@@ -42,6 +45,8 @@ public class TarkovBehaviour : MonoBehaviour
 
     private Dictionary<string, GameObject> _dict2 = new();
 
+    private Dictionary<string, Material> _materialDict = new();
+
     private MyWeapon _myWeapon;
 
     public MyWeaponRepository WeaponRepository => _weaponRepository;
@@ -49,6 +54,8 @@ public class TarkovBehaviour : MonoBehaviour
 
     private void Start()
     {
+        SetupMaterialCollection();
+
         LoadDatabaseJson();
 
         LoadBundleManifest();
@@ -301,12 +308,17 @@ public class TarkovBehaviour : MonoBehaviour
 
     private void TryFixMaterial(GameObject root)
     {
-        if (_material == null)
+        if (!_overrideMaterial)
         {
             return;
         }
 
-        var renderers = root.GetComponentsInChildren<MeshRenderer>();
+        if (_materials.Count == 0)
+        {
+            return;
+        }
+
+        var renderers = root.GetComponentsInChildren<MeshRenderer>(true);
 
         var sharedMaterials = new List<Material>();
 
@@ -318,7 +330,10 @@ public class TarkovBehaviour : MonoBehaviour
 
             foreach (var m in sharedMaterials)
             {
-                m.shader = _material.shader;
+                if (_materialDict.TryGetValue(m.shader.name, out var customMaterial))
+                {
+                    m.shader = customMaterial.shader;
+                }
             }
         }
     }
@@ -517,6 +532,18 @@ public class TarkovBehaviour : MonoBehaviour
         }
 
         _bundleCache.Clear();
+    }
+
+    private void SetupMaterialCollection()
+    {
+        for (int i = 0; i < _materials.Count; i++)
+        {
+            var material = _materials[i];
+
+            var anotherName = material.name.Replace("_", "/").Replace("Bullshit-", "");
+
+            _materialDict.Add(anotherName, material);
+        }
     }
 }
 

@@ -7,7 +7,7 @@ using Newtonsoft.Json.Linq;
 public interface IDatabaseProvider
 {
     List<JObject> GetItems();
-    List<MyWeapon> GetPresets();
+    IReadOnlyList<SerializedPreset> GetPresets();
     ILocalizationProvider GetLocalizationProvider();
 }
 
@@ -36,7 +36,7 @@ public sealed class JetDatabaseProvider : IDatabaseProvider
         return items;
     }
 
-    public List<MyWeapon> GetPresets()
+    public IReadOnlyList<SerializedPreset> GetPresets()
     {
         throw new System.NotImplementedException();
     }
@@ -68,53 +68,35 @@ public sealed class SptDatabaseProvider : IDatabaseProvider
         return items;
     }
 
-    public List<MyWeapon> GetPresets()
+    public IReadOnlyList<SerializedPreset> GetPresets()
     {
         var path = Path.Combine(_config.DatabaseDirectory, "globals.json");
         var json = File.ReadAllText(path);
 
         var obj = JsonConvert.DeserializeObject<JObject>(json);
 
-        var dict = obj["ItemPresets"].ToObject<Dictionary<string, JObject>>();
+        var dict = obj["ItemPresets"].ToObject<Dictionary<string, SerializedPreset>>();
 
-        var presets = dict.Values.Select(RemapPreset).ToList();
-
-        return presets;
+        return dict.Values.ToArray();
     }
 
     public ILocalizationProvider GetLocalizationProvider()
     {
         return new SptLocalizationProvider(_config);
     }
-
-    private static MyWeapon RemapPreset(JObject obj)
-    {
-        var weapon = new MyWeapon();
-
-        weapon.Id = obj["_id"].ToString();
-        weapon.PresetName = obj["_name"].ToString();
-
-        weapon.Items = obj["_items"]
-            .ToObject<SerializedPreset[]>()
-            .Select(RemapWeaponPart)
-            .ToList();
-
-        return weapon;
-    }
-
-    private static MyWeaponPart RemapWeaponPart(SerializedPreset obj)
-    {
-        return new MyWeaponPart
-        {
-            Id = obj._id,
-            StaticId = obj._tpl,
-            ParentId = obj.parentId,
-            SlotName = obj.slotId,
-        };
-    }
 }
 
 public sealed class SerializedPreset
+{
+    public string _id;
+    public string _name;
+    public bool _changeWeaponName;
+    public string _parent;
+    public string _type;
+    public SerializedPresetItem[] _items;
+}
+
+public sealed class SerializedPresetItem
 {
     public string _id;
     public string _tpl;

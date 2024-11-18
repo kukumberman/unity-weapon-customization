@@ -1057,6 +1057,11 @@ public class WindowView : MonoBehaviour
             return text;
         }
 
+        return GetUndefinedStr(key);
+    }
+
+    private static string GetUndefinedStr(string key)
+    {
         return string.Format("#[{0}]", key);
     }
 
@@ -1080,6 +1085,11 @@ public class WindowView : MonoBehaviour
         {
             item.DisplayName = selector(item.Id);
         }
+
+        if (collection.Items is MyEntry[] array)
+        {
+            Array.Sort(array, (a, b) => a.DisplayName.CompareTo(b.DisplayName));
+        }
     }
 
     private void WeaponRootClickHandler(string id)
@@ -1090,29 +1100,37 @@ public class WindowView : MonoBehaviour
     private void WeaponPresetClickHandler(string id)
     {
         var preset = _weaponRepository.GetWeaponPresetById(id);
-        _controller.CreateNewWeapon(preset);
+        _controller.CreateNewWeapon(MyWeaponRepository.ConvertPresetToWeapon(preset));
     }
 
     private string WeaponRootDisplayNameSelector(string id)
     {
         if (_weaponRepository.TryGetItem(id, out var item))
         {
-            return GetItemDisplayName(item);
+            var keyName = string.Format("{0} Name", id);
+            return GetLocalizedText(keyName);
         }
 
-        return id;
+        return GetUndefinedStr(id);
     }
 
-    private string WeaponPresetDisplayNameSelector(string id)
+    private string WeaponPresetDisplayNameSelector(string presetId)
     {
-        var preset = _weaponRepository.GetWeaponPresetById(id);
+        var preset = _weaponRepository.GetWeaponPresetById(presetId);
 
         if (preset != null)
         {
-            return preset.PresetName;
+            var rootId = preset._items[0]._tpl;
+            var keyShortName = string.Format("{0} ShortName", rootId);
+            var suffixKey = preset._changeWeaponName ? presetId : "Default";
+
+            var a = GetLocalizedText(keyShortName);
+            var b = GetLocalizedText(suffixKey);
+
+            return string.Format("{0} {1}", a, b);
         }
 
-        return id;
+        return GetUndefinedStr(presetId);
     }
 }
 

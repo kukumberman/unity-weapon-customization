@@ -11,7 +11,7 @@ public sealed class MyWeaponRepository
     private Dictionary<string, List<string>> _weaponTypeToWeaponIds;
     private Dictionary<string, string> _weaponIdToWeaponType;
     private Dictionary<string, List<string>> _weaponTypeToWeaponPresets;
-    private Dictionary<string, MyWeapon> _weaponPresetsById;
+    private Dictionary<string, SerializedPreset> _weaponPresetsById;
 
     public string[] WeaponTypes { get; private set; }
     public int WeaponCount { get; private set; }
@@ -54,7 +54,7 @@ public sealed class MyWeaponRepository
         {
             var preset = presets[i];
 
-            var rootId = preset.Items[0].StaticId;
+            var rootId = preset._items[0]._tpl;
 
             if (!_weaponIdToWeaponType.TryGetValue(rootId, out var weaponType))
             {
@@ -62,9 +62,9 @@ public sealed class MyWeaponRepository
             }
 
             var list = _weaponTypeToWeaponPresets[weaponType];
-            list.Add(preset.Id);
+            list.Add(preset._id);
 
-            _weaponPresetsById.Add(preset.Id, preset);
+            _weaponPresetsById.Add(preset._id, preset);
         }
 
         WeaponPresetCount = _weaponTypeToWeaponPresets.Values.Aggregate(
@@ -83,7 +83,7 @@ public sealed class MyWeaponRepository
         return _weaponTypeToWeaponPresets[weaponType];
     }
 
-    public MyWeapon GetWeaponPresetById(string id)
+    public SerializedPreset GetWeaponPresetById(string id)
     {
         if (_weaponPresetsById.TryGetValue(id, out var preset))
         {
@@ -163,5 +163,27 @@ public sealed class MyWeaponRepository
                 break;
             }
         }
+    }
+
+    public static MyWeapon ConvertPresetToWeapon(SerializedPreset preset)
+    {
+        var weapon = new MyWeapon();
+
+        weapon.Id = preset._id;
+        weapon.PresetName = preset._name;
+        weapon.Items = preset._items.Select(ConvertPresetItemToWeaponPart).ToList();
+
+        return weapon;
+    }
+
+    private static MyWeaponPart ConvertPresetItemToWeaponPart(SerializedPresetItem obj)
+    {
+        return new MyWeaponPart
+        {
+            Id = obj._id,
+            StaticId = obj._tpl,
+            ParentId = obj.parentId,
+            SlotName = obj.slotId,
+        };
     }
 }

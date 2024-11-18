@@ -5,6 +5,7 @@ using UnityEditor;
 
 public class EmptyScriptGenerator : MonoBehaviour
 {
+#if UNITY_EDITOR
     [SerializeField]
     private DefaultAsset _baseDirectory;
 
@@ -12,7 +13,6 @@ public class EmptyScriptGenerator : MonoBehaviour
     [SerializeField]
     private string _lines;
 
-#if UNITY_EDITOR
     [ContextMenu(nameof(Execute))]
     private void Execute()
     {

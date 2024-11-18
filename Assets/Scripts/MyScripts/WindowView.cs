@@ -238,20 +238,37 @@ public class WindowView : MonoBehaviour
 
             if (_weaponRepository != null)
             {
-                DrawWeaponRoots();
-                DrawWeaponPresets();
+                DrawTabs();
             }
 
             ImGui.End();
         }
     }
 
+    private void DrawTabs()
+    {
+        if (ImGui.BeginTabBar("my_tabs"))
+        {
+            if (ImGui.BeginTabItem(_languageModel.TabTitleAllWeapons))
+            {
+                DrawWeaponRoots();
+
+                ImGui.EndTabItem();
+            }
+
+            if (ImGui.BeginTabItem(_languageModel.TabTitleWeaponPresets))
+            {
+                DrawWeaponPresets();
+
+                ImGui.EndTabItem();
+            }
+
+            ImGui.EndTabBar();
+        }
+    }
+
     private void DrawWeaponRoots()
     {
-        ImGui.Text(_languageModel.AllWeapons);
-        ImGui.SameLine();
-        ImGui.Text($"({_weaponRepository.WeaponCount})");
-
         foreach (var weaponType in _weaponRepository.WeaponTypes)
         {
             var list = _weaponRepository.GetWeaponList(weaponType);
@@ -299,10 +316,6 @@ public class WindowView : MonoBehaviour
 
     private void DrawWeaponPresets()
     {
-        ImGui.Text(_languageModel.WeaponPresets);
-        ImGui.SameLine();
-        ImGui.Text($"({_weaponRepository.WeaponPresetCount})");
-
         foreach (var weaponType in _weaponRepository.WeaponTypes)
         {
             var list = _weaponRepository.GetWeaponPresetList(weaponType);
@@ -997,6 +1010,20 @@ public class WindowView : MonoBehaviour
         UpdateCurrentWeaponLanguage();
 
         UpdateWeaponTypesLanguage();
+
+        var fmt = "{0} ({1})";
+
+        _languageModel.TabTitleAllWeapons = string.Format(
+            fmt,
+            _languageModel.AllWeapons,
+            _weaponRepository.WeaponCount
+        );
+
+        _languageModel.TabTitleWeaponPresets = string.Format(
+            fmt,
+            _languageModel.WeaponPresets,
+            _weaponRepository.WeaponPresetCount
+        );
     }
 
     private void UpdateSlotsLanguage()
@@ -1066,4 +1093,7 @@ public class WindowViewLanguageModel
     public string CurrentWeaponName;
     public string CurrentWeaponShortName;
     public string CurrentWeaponDescription;
+
+    public string TabTitleAllWeapons;
+    public string TabTitleWeaponPresets;
 }

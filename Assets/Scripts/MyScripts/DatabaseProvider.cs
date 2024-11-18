@@ -8,6 +8,7 @@ public interface IDatabaseProvider
 {
     List<JObject> GetItems();
     List<MyWeapon> GetPresets();
+    ILocalizationProvider GetLocalizationProvider();
 }
 
 public sealed class JetDatabaseProvider : IDatabaseProvider
@@ -36,6 +37,11 @@ public sealed class JetDatabaseProvider : IDatabaseProvider
     }
 
     public List<MyWeapon> GetPresets()
+    {
+        throw new System.NotImplementedException();
+    }
+
+    public ILocalizationProvider GetLocalizationProvider()
     {
         throw new System.NotImplementedException();
     }
@@ -74,6 +80,11 @@ public sealed class SptDatabaseProvider : IDatabaseProvider
         var presets = dict.Values.Select(RemapPreset).ToList();
 
         return presets;
+    }
+
+    public ILocalizationProvider GetLocalizationProvider()
+    {
+        return new SptLocalizationProvider(_config);
     }
 
     private static MyWeapon RemapPreset(JObject obj)

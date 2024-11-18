@@ -54,7 +54,8 @@ public class TarkovBehaviour : MonoBehaviour
     private MyWeapon _myWeapon;
 
     public MyWeaponRepository WeaponRepository => _weaponRepository;
-    public GeneralSettings Settings { get; private set; } = new();
+    public GeneralSettings Settings { get; private set; }
+    public ILocalizationProvider LocalizationProvider { get; private set; }
 
     private void Start()
     {
@@ -101,6 +102,8 @@ public class TarkovBehaviour : MonoBehaviour
 
         var provider = GetDatabaseProvider(_gameConfig);
 
+        LocalizationProvider = provider.GetLocalizationProvider();
+
         _weaponRepository = new MyWeaponRepository(provider);
         _weaponRepository.Create();
 
@@ -111,6 +114,8 @@ public class TarkovBehaviour : MonoBehaviour
         //    localeInterfaceJson
         //);
         _localeInterface = new();
+
+        LoadSettings();
 
         OnDataLoaded?.Invoke();
     }
@@ -524,21 +529,6 @@ public class TarkovBehaviour : MonoBehaviour
         OnWeaponPartSpawned?.Invoke(part);
     }
 
-    public string GetLocalizedText(string key)
-    {
-        if (_localeInterface == null)
-        {
-            return key;
-        }
-
-        if (_localeInterface.TryGetValue(key, out var text))
-        {
-            return text;
-        }
-
-        return key;
-    }
-
     private static string GenerateId()
     {
         return Guid.NewGuid().ToString();
@@ -595,6 +585,37 @@ public class TarkovBehaviour : MonoBehaviour
 
             _materialDict.Add(anotherName, material);
         }
+    }
+
+    private static readonly string UsetSettingsFileName = "UserSettings.json";
+
+    private string GetUserSettingsFilePath()
+    {
+        return Path.Combine(Application.persistentDataPath, UsetSettingsFileName);
+    }
+
+    private void LoadSettings()
+    {
+        var path = GetUserSettingsFilePath();
+
+        if (!File.Exists(path))
+        {
+            Settings = new();
+            return;
+        }
+
+        var json = File.ReadAllText(path);
+
+        Settings = JsonConvert.DeserializeObject<GeneralSettings>(json);
+    }
+
+    public void SaveSettings()
+    {
+        var path = GetUserSettingsFilePath();
+
+        var json = JsonConvert.SerializeObject(Settings, Formatting.Indented);
+
+        File.WriteAllText(path, json);
     }
 }
 
@@ -654,4 +675,5 @@ public sealed class SlotView
 public sealed class GeneralSettings
 {
     public bool KeepBundleCacheInMemory;
+    public string PreferredLanguage;
 }

@@ -57,6 +57,14 @@ public class WindowView : MonoBehaviour
     private Transform _currentSelectedBone = null;
     private Transform _previousSelectedBone = null;
 
+    private int _currentLanguageIndex = 0;
+
+    private KeyValuePair<string, string>[] _languages = null;
+    private string[] _languageNames = null;
+    private IReadOnlyDictionary<string, string> _currentLanguageDict = null;
+
+    private WindowViewLanguageModel _languageModel = new();
+
     private void Awake()
     {
         _canvas = _ellipseTransform.GetComponentInParent<Canvas>();
@@ -100,7 +108,8 @@ public class WindowView : MonoBehaviour
     {
         _weaponRepository = _controller.WeaponRepository;
 
-        _controller.Settings.KeepBundleCacheInMemory = true;
+        SetupLanguage();
+        UpdateDisplayLanguage();
     }
 
     private void Controller_OnWeaponSpawned(MyWeapon weapon)
@@ -108,11 +117,15 @@ public class WindowView : MonoBehaviour
         _myWeapon = weapon;
 
         RebuildViewSlots();
+
+        UpdateCurrentWeaponLanguage();
     }
 
     private void Controller_OnWeaponPartSpawned(MyWeaponPart part)
     {
         AddViewSlots(part);
+
+        UpdateSlotsLanguage();
 
         UpdateSlotsVisibility();
 
@@ -164,7 +177,7 @@ public class WindowView : MonoBehaviour
             DrawSettings();
 
             ImGui.Dummy(new Vector2(0, 20));
-            ImGui.Text("WEAPON BUILDS");
+            ImGui.Text(_languageModel.WeaponModding);
 
             if (_myWeapon != null && _myWeapon.Items.Count > 0)
             {
@@ -184,21 +197,22 @@ public class WindowView : MonoBehaviour
                     });
                 }
 
-                var item = _weaponRepository.GetItemById(_myWeapon.Items[0].StaticId);
-                ImGui.Text(GetItemDisplayName(item));
+                ImGui.Text(_languageModel.CurrentWeaponName);
+                ImGui.Text(_languageModel.CurrentWeaponShortName);
+                ImGui.TextWrapped(_languageModel.CurrentWeaponDescription);
             }
 
-            if (ImGui.Checkbox(_controller.GetLocalizedText("Vital parts"), ref _vitalParts))
+            if (ImGui.Checkbox(_languageModel.VitalParts, ref _vitalParts))
             {
                 ToggleModClass(EModClass.Master);
             }
 
-            if (ImGui.Checkbox(_controller.GetLocalizedText("Func mods"), ref _funcMods))
+            if (ImGui.Checkbox(_languageModel.FuncMods, ref _funcMods))
             {
                 ToggleModClass(EModClass.Functional);
             }
 
-            if (ImGui.Checkbox(_controller.GetLocalizedText("Gear parts"), ref _gearParts))
+            if (ImGui.Checkbox(_languageModel.GearParts, ref _gearParts))
             {
                 ToggleModClass(EModClass.Gear);
             }
@@ -217,7 +231,9 @@ public class WindowView : MonoBehaviour
 
     private void DrawWeaponRoots()
     {
-        ImGui.Text($"Weapons ({_weaponRepository.WeaponCount})");
+        ImGui.Text(_languageModel.AllWeapons);
+        ImGui.SameLine();
+        ImGui.Text($"({_weaponRepository.WeaponCount})");
 
         foreach (var weaponType in _weaponRepository.WeaponTypes)
         {
@@ -265,7 +281,9 @@ public class WindowView : MonoBehaviour
 
     private void DrawWeaponPresets()
     {
-        ImGui.Text($"Weapon presets ({_weaponRepository.WeaponPresetCount})");
+        ImGui.Text(_languageModel.WeaponPresets);
+        ImGui.SameLine();
+        ImGui.Text($"({_weaponRepository.WeaponPresetCount})");
 
         foreach (var weaponType in _weaponRepository.WeaponTypes)
         {
@@ -319,7 +337,7 @@ public class WindowView : MonoBehaviour
             )
         )
         {
-            // todo: value changed, save persistent settings
+            _controller.SaveSettings();
         }
 
         if (ImGui.IsItemHovered())
@@ -327,6 +345,23 @@ public class WindowView : MonoBehaviour
             ImGui.SetTooltip(
                 "When enabled - provides faster load time for objects, but consumes more RAM in long-time perspective"
             );
+        }
+
+        ImGui.Text(_languageModel.InterfaceLanguage);
+
+        var languageChanged = ImGui.Combo(
+            "##language",
+            ref _currentLanguageIndex,
+            _languageNames,
+            _languageNames.Length
+        );
+
+        if (languageChanged)
+        {
+            UpdateDisplayLanguage();
+
+            _controller.Settings.PreferredLanguage = _languageNames[_currentLanguageIndex];
+            _controller.SaveSettings();
         }
     }
 
@@ -656,6 +691,8 @@ public class WindowView : MonoBehaviour
         }
 
         UpdateSlotsVisibility();
+
+        UpdateSlotsLanguage();
     }
 
     private void AddViewSlots(MyWeaponPart part)
@@ -709,7 +746,7 @@ public class WindowView : MonoBehaviour
                     IsOpened = false,
                     SlotName = x._name,
                     Required = x._required,
-                    LocalizedSlotName = _controller.GetLocalizedText(x._name.ToUpper()),
+                    LocalizedSlotName = "",
                     ModClass = x._required
                         ? EModClass.Master
                         : TarkovUtility.GetSlotModClass(modType),
@@ -804,4 +841,104 @@ public class WindowView : MonoBehaviour
     {
         return item["_name"].ToObject<string>();
     }
+
+    private void SetupLanguage()
+    {
+        var defaultLanguage = SystemLanguage.English.ToString();
+        var preferredLanguage = _controller.Settings.PreferredLanguage;
+
+        _languages = _controller.LocalizationProvider.GetLanguages();
+        _languageNames = _languages.Select(x => x.Value).ToArray();
+
+        _currentLanguageIndex = Array.IndexOf(_languageNames, preferredLanguage);
+
+        if (_currentLanguageIndex == -1)
+        {
+            var systemLanguage = Application.systemLanguage.ToString();
+            _currentLanguageIndex = Array.IndexOf(_languageNames, systemLanguage);
+        }
+
+        if (_currentLanguageIndex == -1)
+        {
+            _currentLanguageIndex = Array.IndexOf(_languageNames, defaultLanguage);
+        }
+
+        if (_currentLanguageIndex == -1)
+        {
+            _currentLanguageIndex = 0;
+        }
+    }
+
+    private void UpdateDisplayLanguage()
+    {
+        var languageKey = _languages[_currentLanguageIndex].Key;
+        _currentLanguageDict = _controller.LocalizationProvider.GetGlobals(languageKey);
+
+        _languageModel.WeaponModding = GetLocalizedText("WEAPON MODDING");
+        _languageModel.VitalParts = GetLocalizedText("Vital parts");
+        _languageModel.FuncMods = GetLocalizedText("Func mods");
+        _languageModel.GearParts = GetLocalizedText("Equipment parts");
+        _languageModel.InterfaceLanguage = GetLocalizedText("Interface language:");
+        _languageModel.AllWeapons = GetLocalizedText("All weapons");
+        _languageModel.WeaponPresets = GetLocalizedText("WEAPON BUILDS");
+
+        UpdateSlotsLanguage();
+
+        UpdateCurrentWeaponLanguage();
+    }
+
+    private void UpdateSlotsLanguage()
+    {
+        for (int i = 0; i < _uiSlots.Count; i++)
+        {
+            var slot = _uiSlots[i];
+            slot.LocalizedSlotName = GetLocalizedText(slot.SlotName.ToUpper());
+        }
+    }
+
+    private void UpdateCurrentWeaponLanguage()
+    {
+        if (_myWeapon == null)
+        {
+            return;
+        }
+
+        var id = _myWeapon.Items[0].StaticId;
+
+        var keyName = string.Format("{0} Name", id);
+        var keyShortName = string.Format("{0} ShortName", id);
+        var keyDescription = string.Format("{0} Description", id);
+
+        _languageModel.CurrentWeaponName = GetLocalizedText(keyName);
+        _languageModel.CurrentWeaponShortName = GetLocalizedText(keyShortName);
+        _languageModel.CurrentWeaponDescription = GetLocalizedText(keyDescription);
+    }
+
+    private string GetLocalizedText(string key)
+    {
+        if (_currentLanguageDict != null && _currentLanguageDict.TryGetValue(key, out var text))
+        {
+            return text;
+        }
+
+        return string.Format("#[{0}]", key);
+    }
+}
+
+public class WindowViewLanguageModel
+{
+    public string WeaponModding;
+    public string VitalParts;
+    public string FuncMods;
+    public string GearParts;
+
+    public string InterfaceLanguage;
+    public string AllWeapons;
+    public string WeaponPresets;
+
+    public string[] WeaponTypes = null;
+
+    public string CurrentWeaponName;
+    public string CurrentWeaponShortName;
+    public string CurrentWeaponDescription;
 }

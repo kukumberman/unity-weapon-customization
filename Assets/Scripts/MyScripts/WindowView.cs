@@ -239,7 +239,8 @@ public class WindowView : MonoBehaviour
         {
             var list = _weaponRepository.GetWeaponList(weaponType);
 
-            var name = $"{weaponType} ({list.Count})";
+            var weaponTypeLocalized = _languageModel.WeaponTypes[weaponType];
+            var name = $"{weaponTypeLocalized} ({list.Count})";
 
             if (ImGui.TreeNode(name))
             {
@@ -289,7 +290,8 @@ public class WindowView : MonoBehaviour
         {
             var list = _weaponRepository.GetWeaponPresetList(weaponType);
 
-            var name = $"{weaponType} ({list.Count})";
+            var weaponTypeLocalized = _languageModel.WeaponTypes[weaponType];
+            var name = $"{weaponTypeLocalized} ({list.Count})";
 
             if (ImGui.TreeNode(name))
             {
@@ -885,6 +887,8 @@ public class WindowView : MonoBehaviour
         UpdateSlotsLanguage();
 
         UpdateCurrentWeaponLanguage();
+
+        UpdateWeaponTypesLanguage();
     }
 
     private void UpdateSlotsLanguage()
@@ -914,6 +918,19 @@ public class WindowView : MonoBehaviour
         _languageModel.CurrentWeaponDescription = GetLocalizedText(keyDescription);
     }
 
+    private void UpdateWeaponTypesLanguage()
+    {
+        var dict = new Dictionary<string, string>();
+
+        foreach (var weaponType in _weaponRepository.WeaponTypes)
+        {
+            var key = string.Format("{0} Mastering", weaponType);
+            dict.Add(weaponType, GetLocalizedText(key));
+        }
+
+        _languageModel.WeaponTypes = dict;
+    }
+
     private string GetLocalizedText(string key)
     {
         if (_currentLanguageDict != null && _currentLanguageDict.TryGetValue(key, out var text))
@@ -936,7 +953,7 @@ public class WindowViewLanguageModel
     public string AllWeapons;
     public string WeaponPresets;
 
-    public string[] WeaponTypes = null;
+    public IReadOnlyDictionary<string, string> WeaponTypes = null;
 
     public string CurrentWeaponName;
     public string CurrentWeaponShortName;

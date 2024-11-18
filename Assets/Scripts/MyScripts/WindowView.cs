@@ -20,6 +20,16 @@ public class WindowView : MonoBehaviour
     [SerializeField]
     private BullshitParams _bullshitProps;
 
+    [Header("Outline")]
+    [SerializeField]
+    private int _defaultLayer = 0;
+
+    [SerializeField]
+    private int _outlineLayer = 6;
+
+    [SerializeField]
+    private bool _logSelectionEvents = false;
+
     private MyWeaponRepository _weaponRepository;
 
     private MyWeapon _myWeapon;
@@ -43,6 +53,9 @@ public class WindowView : MonoBehaviour
     private Canvas _canvas = null;
 
     private Vector2 _screenCenter = new Vector2(0, 0);
+
+    private Transform _currentSelectedBone = null;
+    private Transform _previousSelectedBone = null;
 
     private void Awake()
     {
@@ -102,6 +115,11 @@ public class WindowView : MonoBehaviour
         AddViewSlots(part);
 
         UpdateSlotsVisibility();
+
+        if (_currentSelectedBone != null && _currentSelectedBone == _previousSelectedBone)
+        {
+            OutlineSelect(_currentSelectedBone);
+        }
     }
 
     private void Controller_OnWeaponPartRemoved(HashSet<string> childrenIds)
@@ -130,7 +148,11 @@ public class WindowView : MonoBehaviour
             ImGui.ShowDemoWindow();
         }
 
+        _currentSelectedBone = null;
+
         DrawWeaponSlots();
+
+        UpdateOutlineIfNeeded();
     }
 
     private void DrawMainWindow()
@@ -504,6 +526,15 @@ public class WindowView : MonoBehaviour
                 DrawSlotWindowModules(slot);
             }
 
+            var hoveredFlags =
+                ImGuiHoveredFlags.RootAndChildWindows
+                | ImGuiHoveredFlags.AllowWhenBlockedByActiveItem;
+
+            if (ImGui.IsWindowHovered(hoveredFlags))
+            {
+                _currentSelectedBone = slot.Bone;
+            }
+
             ImGui.End();
         }
 
@@ -718,6 +749,55 @@ public class WindowView : MonoBehaviour
     private bool ModClassIsActive(EModClass modClass)
     {
         return (_modVisibility & modClass) > EModClass.None;
+    }
+
+    private void UpdateOutlineIfNeeded()
+    {
+        if (_currentSelectedBone == _previousSelectedBone)
+        {
+            return;
+        }
+
+        if (_currentSelectedBone != null)
+        {
+            if (_previousSelectedBone != null && _currentSelectedBone != _previousSelectedBone)
+            {
+                OutlineDeselect(_previousSelectedBone);
+            }
+
+            OutlineSelect(_currentSelectedBone);
+        }
+        else
+        {
+            OutlineDeselect(_previousSelectedBone);
+        }
+
+        _previousSelectedBone = _currentSelectedBone;
+    }
+
+    private void OutlineSelect(Transform bone)
+    {
+        if (_logSelectionEvents)
+        {
+            Debug.Log("selected", bone);
+        }
+
+        ChangeHierarchyLayer(bone, _outlineLayer);
+    }
+
+    private void OutlineDeselect(Transform bone)
+    {
+        if (_logSelectionEvents)
+        {
+            Debug.Log("deselected", bone);
+        }
+
+        ChangeHierarchyLayer(bone, _defaultLayer);
+    }
+
+    private void ChangeHierarchyLayer(Transform bone, int layer)
+    {
+        UnityTransformUtility.IterateHierarchy(bone, (t) => t.gameObject.layer = layer);
     }
 
     private static string GetItemDisplayName(JObject item)

@@ -1,4 +1,4 @@
-using System.Collections;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -34,5 +34,24 @@ public static class UnityTransformUtility
         target.localPosition = Vector3.zero;
         target.localRotation = Quaternion.identity;
         target.localScale = Vector3.one;
+    }
+
+    public static void IterateHierarchy(Transform transform, Action<Transform> childCallback)
+    {
+        var queue = new Queue<Transform>();
+
+        queue.Enqueue(transform);
+
+        while (queue.TryDequeue(out var candidate))
+        {
+            childCallback(candidate);
+
+            for (int i = 0; i < candidate.childCount; i++)
+            {
+                var child = candidate.GetChild(i);
+
+                queue.Enqueue(child);
+            }
+        }
     }
 }

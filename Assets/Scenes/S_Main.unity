@@ -633,6 +633,9 @@ MonoBehaviour:
   _bullshitProps:
     MagicNumber: 110
     DoSpaceOut: 1
+  _defaultLayer: 0
+  _outlineLayer: 6
+  _logSelectionEvents: 0
 --- !u!1 &832575517
 GameObject:
   m_ObjectHideFlags: 0

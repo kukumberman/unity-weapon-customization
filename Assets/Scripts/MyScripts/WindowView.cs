@@ -68,6 +68,9 @@ public class WindowView : MonoBehaviour
 
     private WindowViewLanguageModel _languageModel = new();
 
+    private List<MyWeaponCollection> _weaponRoots;
+    private List<MyWeaponCollection> _weaponPresets;
+
     private void Awake()
     {
         _canvas = _ellipseTransform.GetComponentInParent<Canvas>();
@@ -119,6 +122,28 @@ public class WindowView : MonoBehaviour
     private void Controller_OnDataLoaded()
     {
         _weaponRepository = _controller.WeaponRepository;
+
+        _weaponRoots = _weaponRepository
+            .WeaponTypes.Select(weaponType =>
+            {
+                var list = _weaponRepository.GetWeaponList(weaponType);
+                var items = list.Select(id => new MyEntry { Id = id }).ToArray();
+
+                var collection = new MyWeaponCollection { WeaponType = weaponType, Items = items };
+                return collection;
+            })
+            .ToList();
+
+        _weaponPresets = _weaponRepository
+            .WeaponTypes.Select(weaponType =>
+            {
+                var list = _weaponRepository.GetWeaponPresetList(weaponType);
+                var items = list.Select(id => new MyEntry { Id = id }).ToArray();
+
+                var collection = new MyWeaponCollection { WeaponType = weaponType, Items = items };
+                return collection;
+            })
+            .ToList();
 
         SetupFont();
         SetupLanguage();
@@ -251,112 +276,19 @@ public class WindowView : MonoBehaviour
         {
             if (ImGui.BeginTabItem(_languageModel.TabTitleAllWeapons))
             {
-                DrawWeaponRoots();
+                DrawCollection(_weaponRoots, WeaponRootClickHandler);
 
                 ImGui.EndTabItem();
             }
 
             if (ImGui.BeginTabItem(_languageModel.TabTitleWeaponPresets))
             {
-                DrawWeaponPresets();
+                DrawCollection(_weaponPresets, WeaponPresetClickHandler);
 
                 ImGui.EndTabItem();
             }
 
             ImGui.EndTabBar();
-        }
-    }
-
-    private void DrawWeaponRoots()
-    {
-        foreach (var weaponType in _weaponRepository.WeaponTypes)
-        {
-            var list = _weaponRepository.GetWeaponList(weaponType);
-
-            var weaponTypeLocalized = _languageModel.WeaponTypes[weaponType];
-            var name = $"{weaponTypeLocalized} ({list.Count})";
-
-            if (ImGui.TreeNode(name))
-            {
-                for (int i = 0; i < list.Count; i++)
-                {
-                    var weaponId = list[i];
-                    var item = _weaponRepository.GetItemById(weaponId);
-                    var displayName = GetItemDisplayName(item);
-
-                    ImGui.AlignTextToFramePadding();
-                    ImGui.Text(displayName);
-
-                    if (ImGui.IsItemHovered())
-                    {
-                        ImGui.SetTooltip(weaponId);
-                    }
-
-                    if (ImGui.IsItemClicked())
-                    {
-                        GUIUtility.systemCopyBuffer = weaponId;
-                        Debug.Log(weaponId);
-                    }
-
-                    ImGui.SameLine();
-
-                    if (ImGui.Button($"Click me##{weaponId}"))
-                    {
-                        ExecuteInNextFrame(() =>
-                        {
-                            _controller.CreateNewWeapon(weaponId);
-                        });
-                    }
-                }
-
-                ImGui.TreePop();
-            }
-        }
-    }
-
-    private void DrawWeaponPresets()
-    {
-        foreach (var weaponType in _weaponRepository.WeaponTypes)
-        {
-            var list = _weaponRepository.GetWeaponPresetList(weaponType);
-
-            var weaponTypeLocalized = _languageModel.WeaponTypes[weaponType];
-            var name = $"{weaponTypeLocalized} ({list.Count})";
-
-            if (ImGui.TreeNode(name))
-            {
-                for (int i = 0; i < list.Count; i++)
-                {
-                    var presetId = list[i];
-                    var preset = _weaponRepository.GetWeaponPresetById(presetId);
-
-                    ImGui.AlignTextToFramePadding();
-                    ImGui.Text(preset.PresetName);
-
-                    if (ImGui.IsItemHovered())
-                    {
-                        ImGui.SetTooltip(presetId);
-                    }
-
-                    if (ImGui.IsItemClicked())
-                    {
-                        GUIUtility.systemCopyBuffer = presetId;
-                        Debug.Log(presetId);
-                    }
-
-                    ImGui.SameLine();
-
-                    if (ImGui.Button($"Click me##{presetId}"))
-                    {
-                        ExecuteInNextFrame(() =>
-                        {
-                            _controller.CreateNewWeapon(preset);
-                        });
-                    }
-                }
-
-                ImGui.TreePop();
-            }
         }
     }
 
@@ -411,6 +343,55 @@ public class WindowView : MonoBehaviour
 
             _controller.Settings.PreferredLanguage = _languageNames[_currentLanguageIndex];
             _controller.SaveSettings();
+        }
+    }
+
+    private void DrawCollection(IReadOnlyList<MyWeaponCollection> list, Action<string> onClick)
+    {
+        for (int i = 0; i < list.Count; i++)
+        {
+            DrawWeaponCollectionAsTreeNodes(list[i], onClick);
+        }
+    }
+
+    private void DrawWeaponCollectionAsTreeNodes(
+        MyWeaponCollection collection,
+        Action<string> onClick
+    )
+    {
+        if (ImGui.TreeNode(collection.Label))
+        {
+            for (int i = 0; i < collection.Items.Count; i++)
+            {
+                var item = collection.Items[i];
+                var id = item.Id;
+
+                ImGui.AlignTextToFramePadding();
+                ImGui.Text(item.DisplayName);
+
+                if (ImGui.IsItemHovered())
+                {
+                    ImGui.SetTooltip(item.Id);
+                }
+
+                if (ImGui.IsItemClicked())
+                {
+                    GUIUtility.systemCopyBuffer = item.Id;
+                    Debug.Log(item.Id);
+                }
+
+                ImGui.SameLine();
+
+                if (ImGui.Button($"Click me##{item.Id}"))
+                {
+                    ExecuteInNextFrame(() =>
+                    {
+                        onClick(id);
+                    });
+                }
+            }
+
+            ImGui.TreePop();
         }
     }
 
@@ -1024,6 +1005,9 @@ public class WindowView : MonoBehaviour
             _languageModel.WeaponPresets,
             _weaponRepository.WeaponPresetCount
         );
+
+        UpdateListOfCollections(_weaponRoots, WeaponRootDisplayNameSelector);
+        UpdateListOfCollections(_weaponPresets, WeaponPresetDisplayNameSelector);
     }
 
     private void UpdateSlotsLanguage()
@@ -1075,6 +1059,74 @@ public class WindowView : MonoBehaviour
 
         return string.Format("#[{0}]", key);
     }
+
+    private void UpdateListOfCollections(
+        List<MyWeaponCollection> list,
+        Func<string, string> selector
+    )
+    {
+        foreach (var item in list)
+        {
+            UpdateCollection(item, selector);
+        }
+    }
+
+    private void UpdateCollection(MyWeaponCollection collection, Func<string, string> selector)
+    {
+        var labelLocalized = _languageModel.WeaponTypes[collection.WeaponType];
+        collection.Label = string.Format("{0} ({1})", labelLocalized, collection.Items.Count);
+
+        foreach (var item in collection.Items)
+        {
+            item.DisplayName = selector(item.Id);
+        }
+    }
+
+    private void WeaponRootClickHandler(string id)
+    {
+        _controller.CreateNewWeapon(id);
+    }
+
+    private void WeaponPresetClickHandler(string id)
+    {
+        var preset = _weaponRepository.GetWeaponPresetById(id);
+        _controller.CreateNewWeapon(preset);
+    }
+
+    private string WeaponRootDisplayNameSelector(string id)
+    {
+        if (_weaponRepository.TryGetItem(id, out var item))
+        {
+            return GetItemDisplayName(item);
+        }
+
+        return id;
+    }
+
+    private string WeaponPresetDisplayNameSelector(string id)
+    {
+        var preset = _weaponRepository.GetWeaponPresetById(id);
+
+        if (preset != null)
+        {
+            return preset.PresetName;
+        }
+
+        return id;
+    }
+}
+
+public class MyWeaponCollection
+{
+    public string WeaponType;
+    public string Label;
+    public IReadOnlyList<MyEntry> Items;
+}
+
+public class MyEntry
+{
+    public string Id;
+    public string DisplayName;
 }
 
 public class WindowViewLanguageModel

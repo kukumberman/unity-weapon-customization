@@ -208,6 +208,7 @@ GameObject:
   m_Component:
   - component: {fileID: 245765000}
   - component: {fileID: 245764999}
+  - component: {fileID: 245765001}
   m_Layer: 0
   m_Name: '[ImGui]'
   m_TagString: Untagged
@@ -253,7 +254,19 @@ MonoBehaviour:
     ConfigDockingTransparentPayload: 0
   _fontCustomInitializer:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 245765001}
+        m_TargetAssemblyTypeName: FontInitializerComponent, Assembly-CSharp
+        m_MethodName: FontInitializerCallback
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
   _fontAtlasConfiguration: {fileID: 0}
   _shaders: {fileID: 11400000, guid: 68f2e550e81076948ba9757c73f74336, type: 2}
   _style: {fileID: 11400000, guid: 90718c4e7d6fa04438adef1ad7a432cc, type: 2}
@@ -274,6 +287,23 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &245765001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 245764998}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f4962fc2fbf3ba498cfb73b28f826a6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _subFolderPath: Fonts
+  _fonts:
+  - FontAsset: {fileID: 102900000, guid: 3224dafd655dee540a4b44a48f977992, type: 3}
+    FontSize: 14
+  _defaultFontSize: 14
 --- !u!1 &330585543
 GameObject:
   m_ObjectHideFlags: 0

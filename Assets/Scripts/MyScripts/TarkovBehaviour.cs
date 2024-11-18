@@ -676,4 +676,5 @@ public sealed class GeneralSettings
 {
     public bool KeepBundleCacheInMemory;
     public string PreferredLanguage;
+    public string PreferredFont;
 }

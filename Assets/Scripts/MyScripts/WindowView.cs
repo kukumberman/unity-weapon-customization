@@ -57,6 +57,9 @@ public class WindowView : MonoBehaviour
     private Transform _currentSelectedBone = null;
     private Transform _previousSelectedBone = null;
 
+    private int _currentFontIndex;
+    private string[] _fontNames;
+
     private int _currentLanguageIndex = 0;
 
     private KeyValuePair<string, string>[] _languages = null;
@@ -108,6 +111,7 @@ public class WindowView : MonoBehaviour
     {
         _weaponRepository = _controller.WeaponRepository;
 
+        SetupFont();
         SetupLanguage();
         UpdateDisplayLanguage();
     }
@@ -347,6 +351,23 @@ public class WindowView : MonoBehaviour
             ImGui.SetTooltip(
                 "When enabled - provides faster load time for objects, but consumes more RAM in long-time perspective"
             );
+        }
+
+        ImGui.Text("Fonts");
+
+        var fontChanged = ImGui.Combo(
+            "##font",
+            ref _currentFontIndex,
+            _fontNames,
+            _fontNames.Length
+        );
+
+        if (fontChanged)
+        {
+            _controller.Settings.PreferredFont = _fontNames[_currentFontIndex];
+            _controller.SaveSettings();
+
+            SelectFont();
         }
 
         ImGui.Text(_languageModel.InterfaceLanguage);
@@ -842,6 +863,43 @@ public class WindowView : MonoBehaviour
     private static string GetItemDisplayName(JObject item)
     {
         return item["_name"].ToObject<string>();
+    }
+
+    private void SetupFont()
+    {
+        var fonts = ImGui.GetIO().Fonts.Fonts;
+        var count = fonts.Size;
+
+        _currentFontIndex = -1;
+        _fontNames = new string[count];
+
+        for (int i = 0; i < count; i++)
+        {
+            _fontNames[i] = fonts[i].GetDebugName();
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            if (_fontNames[i] == _controller.Settings.PreferredFont)
+            {
+                _currentFontIndex = i;
+                break;
+            }
+        }
+
+        if (_currentFontIndex == -1)
+        {
+            _currentFontIndex = 0;
+        }
+
+        SelectFont();
+    }
+
+    private unsafe void SelectFont()
+    {
+        var io = ImGui.GetIO();
+        var font = io.Fonts.Fonts[_currentFontIndex];
+        io.NativePtr->FontDefault = font.NativePtr;
     }
 
     private void SetupLanguage()

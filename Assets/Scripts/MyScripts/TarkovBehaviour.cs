@@ -86,11 +86,11 @@ public class TarkovBehaviour : MonoBehaviour
     {
         if (Input.GetKey(KeyCode.RightArrow))
         {
-            this._weaponPreview.Rotate(WeaponRotationSpeed, 0f, -30f, 30f);
+            this._weaponPreview.Rotate(WeaponRotationSpeed * Time.deltaTime, 0f, -30f, 30f);
         }
         else if (Input.GetKey(KeyCode.LeftArrow))
         {
-            this._weaponPreview.Rotate(-WeaponRotationSpeed, 0f, -30f, 30f);
+            this._weaponPreview.Rotate(-WeaponRotationSpeed * Time.deltaTime, 0f, -30f, 30f);
         }
     }
 

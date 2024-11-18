@@ -15,6 +15,9 @@ public class TarkovBehaviour : MonoBehaviour
     public event Action OnCleared;
 
     [SerializeField]
+    private string _configFileInEditor;
+
+    [SerializeField]
     private string _configFile;
 
     [SerializeField]
@@ -92,7 +95,8 @@ public class TarkovBehaviour : MonoBehaviour
 
     private void LoadDatabaseJson()
     {
-        var json = File.ReadAllText(Path.Combine(Application.streamingAssetsPath, _configFile));
+        var configFile = Application.isEditor ? _configFileInEditor : _configFile;
+        var json = File.ReadAllText(Path.Combine(Application.streamingAssetsPath, configFile));
         _gameConfig = JsonConvert.DeserializeObject<GameConfig>(json);
 
         var provider = GetDatabaseProvider(_gameConfig);

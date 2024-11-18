@@ -586,7 +586,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3b66b8f053622524cb19366fdda9a8a2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _configFile: config.spt.example.json
+  _configFileInEditor: config.spt.example.json
+  _configFile: config.json
   _overrideMaterial: 1
   _materials:
   - {fileID: -876546973899608171, guid: 8706a6599cb63bf4c8a2fda1a687c887, type: 3}

@@ -9,9 +9,10 @@ using UObject = UnityEngine.Object;
 public class FontInitializerComponent : MonoBehaviour
 {
     [Serializable]
-    public struct FontEntry
+    public class FontEntry
     {
         public UObject FontAsset;
+        public string Name;
         public int FontSize;
     }
 
@@ -28,15 +29,33 @@ public class FontInitializerComponent : MonoBehaviour
     private IntPtr _glyphRanges;
     private string _fontsDirectory;
 
+    [ContextMenu(nameof(EditorOnly_SetupPathForEachEntry))]
+    private void EditorOnly_SetupPathForEachEntry()
+    {
+#if UNITY_EDITOR
+        for (int i = 0; i < _fonts.Length; i++)
+        {
+            var font = _fonts[i];
+            var path = UnityEditor.AssetDatabase.GetAssetPath(font.FontAsset);
+            font.Name = Path.GetFileName(path);
+        }
+
+        UnityEditor.EditorUtility.SetDirty(this);
+#endif
+    }
+
+    private string GetFontsDirectory()
+    {
+        return Path.Combine(Application.streamingAssetsPath, _subFolderPath.Trim());
+    }
+
     public void FontInitializerCallback(ImGuiIOPtr io)
     {
-        _fontsByName = _fonts.ToDictionary(x => x.FontAsset.name);
+        _fontsByName = _fonts.ToDictionary(x => Path.GetFileNameWithoutExtension(x.Name));
 
         _glyphRanges = io.Fonts.GetGlyphRangesCyrillic();
 
-        _subFolderPath = _subFolderPath.Trim();
-
-        _fontsDirectory = Path.Combine(Application.streamingAssetsPath, _subFolderPath);
+        _fontsDirectory = GetFontsDirectory();
 
         AddDefinedFonts(io);
         AddCustomFonts(io);
@@ -50,7 +69,7 @@ public class FontInitializerComponent : MonoBehaviour
         {
             var font = _fonts[i];
 
-            string fontPath = Path.Combine(_fontsDirectory, font.FontAsset.name + ".ttf");
+            string fontPath = Path.Combine(_fontsDirectory, font.Name);
 
             if (!File.Exists(fontPath))
             {

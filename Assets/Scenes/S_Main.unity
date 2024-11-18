@@ -302,6 +302,7 @@ MonoBehaviour:
   _subFolderPath: Fonts
   _fonts:
   - FontAsset: {fileID: 102900000, guid: 3224dafd655dee540a4b44a48f977992, type: 3}
+    Name: JetBrainsMono-Regular.ttf
     FontSize: 14
   _defaultFontSize: 14
 --- !u!1 &330585543

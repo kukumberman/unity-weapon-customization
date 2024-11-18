@@ -71,10 +71,6 @@ public class WindowView : MonoBehaviour
     private void Awake()
     {
         _canvas = _ellipseTransform.GetComponentInParent<Canvas>();
-
-        _vitalParts = ModClassIsActive(EModClass.Master);
-        _funcMods = ModClassIsActive(EModClass.Functional);
-        _gearParts = ModClassIsActive(EModClass.Gear);
     }
 
     private void OnEnable()
@@ -105,6 +101,19 @@ public class WindowView : MonoBehaviour
         {
             action.Invoke();
         }
+
+        if (Input.GetKeyDown(KeyCode.Alpha1))
+        {
+            ToggleModClass(EModClass.Master);
+        }
+        else if (Input.GetKeyDown(KeyCode.Alpha2))
+        {
+            ToggleModClass(EModClass.Functional);
+        }
+        else if (Input.GetKeyDown(KeyCode.Alpha3))
+        {
+            ToggleModClass(EModClass.Gear);
+        }
     }
 
     private void Controller_OnDataLoaded()
@@ -114,6 +123,10 @@ public class WindowView : MonoBehaviour
         SetupFont();
         SetupLanguage();
         UpdateDisplayLanguage();
+
+        SetupModClasses();
+
+        UpdateStateOfModClasses();
     }
 
     private void Controller_OnWeaponSpawned(MyWeapon weapon)
@@ -804,6 +817,21 @@ public class WindowView : MonoBehaviour
         _modVisibility ^= value;
 
         UpdateSlotsVisibility();
+
+        UpdateStateOfModClasses();
+
+        _controller.Settings.ModClassBinaryFlags = Convert
+            .ToString((int)_modVisibility, 2)
+            .PadLeft(3, '0');
+
+        _controller.SaveSettings();
+    }
+
+    private void UpdateStateOfModClasses()
+    {
+        _vitalParts = ModClassIsActive(EModClass.Master);
+        _funcMods = ModClassIsActive(EModClass.Functional);
+        _gearParts = ModClassIsActive(EModClass.Gear);
     }
 
     private bool ModClassIsActive(EModClass modClass)
@@ -863,6 +891,28 @@ public class WindowView : MonoBehaviour
     private static string GetItemDisplayName(JObject item)
     {
         return item["_name"].ToObject<string>();
+    }
+
+    private void SetupModClasses()
+    {
+        var str = _controller.Settings.ModClassBinaryFlags;
+
+        if (string.IsNullOrEmpty(str))
+        {
+            _modVisibility = EModClass.All;
+
+            return;
+        }
+
+        try
+        {
+            int number = Convert.ToInt32(str, 2);
+            _modVisibility = (EModClass)number;
+        }
+        catch
+        {
+            _modVisibility = EModClass.All;
+        }
     }
 
     private void SetupFont()

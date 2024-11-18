@@ -406,9 +406,15 @@ public class TarkovBehaviour : MonoBehaviour
             for (int i = _myWeapon.Items.Count - 1; i >= 0; i--)
             {
                 var id = _myWeapon.Items[i].Id;
-                var instance = _dict2[id];
 
-                Destroy(instance.gameObject);
+                if (_dict2.TryGetValue(id, out var instance))
+                {
+                    Destroy(instance.gameObject);
+                }
+                else
+                {
+                    Debug.LogWarning($"Not found - {id}");
+                }
             }
 
             _myWeapon = null;

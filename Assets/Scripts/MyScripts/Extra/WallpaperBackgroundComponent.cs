@@ -3,6 +3,9 @@ using UnityEngine;
 public sealed class WallpaperBackgroundComponent : MonoBehaviour
 {
     [SerializeField]
+    private float _distanceOffset;
+
+    [SerializeField]
     private Camera _camera;
 
     [SerializeField]
@@ -33,7 +36,7 @@ public sealed class WallpaperBackgroundComponent : MonoBehaviour
         var distance = _camera.farClipPlane - 1e-2f;
 
         _spriteRenderer.transform.position =
-            cameraTransform.position + cameraTransform.forward * distance;
+            cameraTransform.position + cameraTransform.forward * (distance + _distanceOffset);
 
         var imageSize = _spriteRenderer.bounds.size;
         var screenSize = GetCameraWorldSize(_camera, distance);

@@ -729,6 +729,7 @@ GameObject:
   - component: {fileID: 936357812}
   - component: {fileID: 936357814}
   - component: {fileID: 936357815}
+  - component: {fileID: 936357816}
   m_Layer: 0
   m_Name: '[WallpaperBackground]'
   m_TagString: Untagged
@@ -815,6 +816,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b9c8ba54469d5cf43bc922c43b1e4798, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _distanceOffset: -0.5
   _camera: {fileID: 330585545}
   _spriteRenderer: {fileID: 936357812}
   _backgroundType: 0
@@ -835,6 +837,24 @@ MonoBehaviour:
   _iterations: 1
   _downsample: 1
   _texture: {fileID: 2800000, guid: 7d9302b0e9bb76249b4d9fa20bee830f, type: 3}
+--- !u!114 &936357816
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 936357811}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e19237a924117f8449774b1b9d90d017, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _rotationOrigin: {fileID: 936357813}
+  _frequencyMultiplier: 0.2
+  _frequency: {x: 5, y: 4}
+  _amplitude: {x: 3, y: 3}
+  _phaseShift: 1.5707964
+  _resolution: 360
 --- !u!1 &940894856
 GameObject:
   m_ObjectHideFlags: 0

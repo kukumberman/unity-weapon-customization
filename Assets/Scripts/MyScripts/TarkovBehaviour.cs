@@ -29,12 +29,6 @@ public class TarkovBehaviour : MonoBehaviour
     private string _configFile;
 
     [SerializeField]
-    private bool _overrideMaterial;
-
-    [SerializeField]
-    private List<Material> _materials;
-
-    [SerializeField]
     private bool _spawnWeapon;
 
     [SerializeField]
@@ -55,6 +49,9 @@ public class TarkovBehaviour : MonoBehaviour
     [SerializeField]
     private float WeaponRotationSpeed = 3f;
 
+    [SerializeField]
+    private MaterialManager _materialManager;
+
     private AssetBundleManifest _manifest;
     private CustomManifest _customManifest;
     private Dictionary<string, AssetBundle> _bundleCache = new();
@@ -65,8 +62,6 @@ public class TarkovBehaviour : MonoBehaviour
     private WeaponSizeService _sizeService;
 
     private Dictionary<string, GameObject> _dict2 = new();
-
-    private Dictionary<string, Material> _materialDict = new();
 
     private MyWeapon _myWeapon;
 
@@ -79,8 +74,6 @@ public class TarkovBehaviour : MonoBehaviour
 
     private void Start()
     {
-        SetupMaterialCollection();
-
         LoadRequired();
 
         if (_spawnType == SpawnType.PresetId)
@@ -233,7 +226,7 @@ public class TarkovBehaviour : MonoBehaviour
         {
             var objectInstance = Instantiate(weapon.WeaponObject);
 
-            TryFixMaterial(objectInstance);
+            _materialManager.TryFixMaterial(objectInstance);
 
             objectInstance.transform.SetParent(instance.transform);
             objectInstance.transform.ResetTransform();
@@ -337,7 +330,7 @@ public class TarkovBehaviour : MonoBehaviour
 
         var instance = Instantiate(prefab);
 
-        TryFixMaterial(instance);
+        _materialManager.TryFixMaterial(instance);
 
         return instance;
     }
@@ -365,38 +358,6 @@ public class TarkovBehaviour : MonoBehaviour
             var path = Path.Combine(_gameConfig.AssetsDirectory, name);
             var bundle = AssetBundle.LoadFromFile(path);
             _bundleCache.Add(bundle.name, bundle);
-        }
-    }
-
-    private void TryFixMaterial(GameObject root)
-    {
-        if (!_overrideMaterial)
-        {
-            return;
-        }
-
-        if (_materials.Count == 0)
-        {
-            return;
-        }
-
-        var renderers = root.GetComponentsInChildren<MeshRenderer>(true);
-
-        var sharedMaterials = new List<Material>();
-
-        foreach (var rend in renderers)
-        {
-            sharedMaterials.Clear();
-
-            rend.GetSharedMaterials(sharedMaterials);
-
-            foreach (var m in sharedMaterials)
-            {
-                if (_materialDict.TryGetValue(m.shader.name, out var customMaterial))
-                {
-                    m.shader = customMaterial.shader;
-                }
-            }
         }
     }
 
@@ -636,18 +597,6 @@ public class TarkovBehaviour : MonoBehaviour
         }
 
         _bundleCache.Clear();
-    }
-
-    private void SetupMaterialCollection()
-    {
-        for (int i = 0; i < _materials.Count; i++)
-        {
-            var material = _materials[i];
-
-            var anotherName = material.name.Replace("_", "/").Replace("Bullshit-", "");
-
-            _materialDict.Add(anotherName, material);
-        }
     }
 
     private static readonly string UsetSettingsFileName = "UserSettings.json";

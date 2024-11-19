@@ -573,6 +573,7 @@ GameObject:
   - component: {fileID: 821872639}
   - component: {fileID: 821872638}
   - component: {fileID: 821872642}
+  - component: {fileID: 821872643}
   m_Layer: 0
   m_Name: '[Root]'
   m_TagString: Untagged
@@ -619,15 +620,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _configFileInEditor: config.spt.example.json
   _configFile: config.json
-  _overrideMaterial: 1
-  _materials:
-  - {fileID: -876546973899608171, guid: 8706a6599cb63bf4c8a2fda1a687c887, type: 3}
-  - {fileID: 2100000, guid: de5454f15bfc7ee489d69ebe6b2520f1, type: 2}
-  - {fileID: -876546973899608171, guid: f2167213cfe594d42ab3ed54bb15ff20, type: 3}
-  - {fileID: -876546973899608171, guid: 935073f61d7a1ca449fd16cd7df53896, type: 3}
-  - {fileID: -876546973899608171, guid: 71f2652b3b4cdac4aa1c5ebe8809f9e0, type: 3}
-  - {fileID: -876546973899608171, guid: c3b6613f2772915419f0acb32f73ad02, type: 3}
-  - {fileID: -876546973899608171, guid: 80d8870e77b9b5e41870971d7a49d8d5, type: 3}
   _spawnWeapon: 1
   _spawnType: 2
   _weaponPresetId: 5af08cf886f774223c269184
@@ -635,6 +627,7 @@ MonoBehaviour:
   _textAsset: {fileID: 4900000, guid: c423d4a82397a9649a05df784754865d, type: 3}
   _weaponPreview: {fileID: 821872639}
   WeaponRotationSpeed: 3
+  _materialManager: {fileID: 821872643}
 --- !u!4 &821872641
 Transform:
   m_ObjectHideFlags: 0
@@ -671,6 +664,27 @@ MonoBehaviour:
   _defaultLayer: 0
   _outlineLayer: 6
   _logSelectionEvents: 0
+--- !u!114 &821872643
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 821872637}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d077a8962db78d4e8de1f3c3e7c404f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _overrideMaterial: 1
+  _materials:
+  - {fileID: -876546973899608171, guid: 8706a6599cb63bf4c8a2fda1a687c887, type: 3}
+  - {fileID: 2100000, guid: de5454f15bfc7ee489d69ebe6b2520f1, type: 2}
+  - {fileID: -876546973899608171, guid: f2167213cfe594d42ab3ed54bb15ff20, type: 3}
+  - {fileID: -876546973899608171, guid: 935073f61d7a1ca449fd16cd7df53896, type: 3}
+  - {fileID: -876546973899608171, guid: 71f2652b3b4cdac4aa1c5ebe8809f9e0, type: 3}
+  - {fileID: -876546973899608171, guid: c3b6613f2772915419f0acb32f73ad02, type: 3}
+  - {fileID: -876546973899608171, guid: 80d8870e77b9b5e41870971d7a49d8d5, type: 3}
 --- !u!1 &832575517
 GameObject:
   m_ObjectHideFlags: 0

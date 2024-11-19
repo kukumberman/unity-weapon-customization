@@ -6,7 +6,7 @@ using Newtonsoft.Json.Linq;
 
 public interface IDatabaseProvider
 {
-    List<JObject> GetItems();
+    List<SerializedItem> GetItems();
     IReadOnlyList<SerializedPreset> GetPresets();
     ILocalizationProvider GetLocalizationProvider();
 }
@@ -20,16 +20,16 @@ public sealed class JetDatabaseProvider : IDatabaseProvider
         _config = config;
     }
 
-    public List<JObject> GetItems()
+    public List<SerializedItem> GetItems()
     {
         var itemFiles = Directory.GetFiles(Path.Combine(_config.DatabaseDirectory, "items"));
 
-        var items = new List<JObject>();
+        var items = new List<SerializedItem>();
 
         foreach (var absFilePath in itemFiles)
         {
             var json = File.ReadAllText(absFilePath);
-            var arrayOfItems = JsonConvert.DeserializeObject<JObject[]>(json);
+            var arrayOfItems = JsonConvert.DeserializeObject<SerializedItem[]>(json);
             items.AddRange(arrayOfItems);
         }
 
@@ -56,12 +56,12 @@ public sealed class SptDatabaseProvider : IDatabaseProvider
         _config = config;
     }
 
-    public List<JObject> GetItems()
+    public List<SerializedItem> GetItems()
     {
         var path = Path.Combine(_config.DatabaseDirectory, "templates", "items.json");
         var json = File.ReadAllText(path);
 
-        var dict = JsonConvert.DeserializeObject<Dictionary<string, JObject>>(json);
+        var dict = JsonConvert.DeserializeObject<Dictionary<string, SerializedItem>>(json);
 
         var items = dict.Values.ToList();
 

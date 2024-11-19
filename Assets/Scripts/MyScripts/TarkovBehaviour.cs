@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using EFT.UI.WeaponModding;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 public class TarkovBehaviour : MonoBehaviour
@@ -245,9 +246,9 @@ public class TarkovBehaviour : MonoBehaviour
             return null;
         }
 
-        var props = obj["_props"];
+        var props = obj._props;
 
-        var bundleName = props["Prefab"]["path"].ToString();
+        var bundleName = props.Prefab.path;
 
         var path = Path.Combine(_gameConfig.AssetsDirectory, bundleName);
 
@@ -682,4 +683,36 @@ public sealed class GeneralSettings
     public string PreferredLanguage;
     public string PreferredFont;
     public string ModClassBinaryFlags;
+}
+
+public class SerializedItem
+{
+    public string _id;
+    public string _name;
+    public string _parent;
+    public string _type;
+    public ItemProps _props;
+}
+
+public class ItemProps
+{
+    public ResourceKey Prefab;
+    public ResourceKey UsePrefab;
+    public int Width;
+    public int Height;
+    public int ExtraSizeLeft;
+    public int ExtraSizeRight;
+    public int ExtraSizeUp;
+    public int ExtraSizeDown;
+    public bool ExtraSizeForceAdd;
+    public bool MergesWithChildren;
+
+    // may be null
+    public SlotJson[] Slots;
+}
+
+public class ResourceKey
+{
+    public string path;
+    public string rcid;
 }

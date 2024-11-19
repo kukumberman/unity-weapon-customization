@@ -6,8 +6,8 @@ public sealed class MyWeaponRepository
 {
     private readonly IDatabaseProvider _databaseProvider;
 
-    private List<JObject> _items;
-    private Dictionary<string, JObject> _itemsMap;
+    private List<SerializedItem> _items;
+    private Dictionary<string, SerializedItem> _itemsMap;
     private Dictionary<string, List<string>> _weaponTypeToWeaponIds;
     private Dictionary<string, string> _weaponIdToWeaponType;
     private Dictionary<string, List<string>> _weaponTypeToWeaponPresets;
@@ -22,12 +22,12 @@ public sealed class MyWeaponRepository
         _databaseProvider = provider;
     }
 
-    public bool TryGetItem(string staticId, out JObject item)
+    public bool TryGetItem(string staticId, out SerializedItem item)
     {
         return _itemsMap.TryGetValue(staticId, out item);
     }
 
-    public JObject GetItemById(string staticId)
+    public SerializedItem GetItemById(string staticId)
     {
         return _itemsMap[staticId];
     }
@@ -36,7 +36,7 @@ public sealed class MyWeaponRepository
     {
         _items = _databaseProvider.GetItems();
 
-        _itemsMap = _items.ToDictionary((x) => x["_id"].ToString());
+        _itemsMap = _items.ToDictionary((x) => x._id);
 
         PopulateWeapons();
 
@@ -104,7 +104,7 @@ public sealed class MyWeaponRepository
         for (int i = 0; i < _items.Count; i++)
         {
             var item = _items[i];
-            var id = item["_id"].ToString();
+            var id = item._id;
             TraverseTypeTreeNonAlloc(id, tempNamesOfTreeType);
 
             if (tempNamesOfTreeType.Count == 5 && tempNamesOfTreeType[2] == "Weapon")
@@ -152,9 +152,9 @@ public sealed class MyWeaponRepository
                 break;
             }
 
-            currentId = obj["_parent"].ToObject<string>();
+            currentId = obj._parent;
 
-            var name = obj["_name"].ToObject<string>();
+            var name = obj._name;
 
             names.Add(name);
 

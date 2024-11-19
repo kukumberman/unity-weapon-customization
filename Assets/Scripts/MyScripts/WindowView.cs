@@ -597,7 +597,7 @@ public class WindowView : MonoBehaviour
             else
             {
                 var item = _weaponRepository.GetItemById(slot.SelectedId);
-                var displayName = GetItemDisplayName(item);
+                var displayName = item._name;
                 ImGui.Text(displayName);
             }
 
@@ -694,7 +694,7 @@ public class WindowView : MonoBehaviour
             }
 
             var item = _weaponRepository.GetItemById(moduleId);
-            var displayName = GetItemDisplayName(item);
+            var displayName = item._name;
 
             if (ImGui.Button($"{displayName}##{moduleId}"))
             {
@@ -760,14 +760,7 @@ public class WindowView : MonoBehaviour
             return;
         }
 
-        var slotsObj = item["_props"]["Slots"];
-
-        if (slotsObj == null)
-        {
-            return;
-        }
-
-        var slots = slotsObj.ToObject<SlotJson[]>();
+        var slots = item._props.Slots;
 
         if (slots == null)
         {
@@ -908,11 +901,6 @@ public class WindowView : MonoBehaviour
     private void ChangeHierarchyLayer(Transform bone, int layer)
     {
         UnityTransformUtility.IterateHierarchy(bone, (t) => t.gameObject.layer = layer);
-    }
-
-    private static string GetItemDisplayName(JObject item)
-    {
-        return item["_name"].ToObject<string>();
     }
 
     private void SetupModClasses()

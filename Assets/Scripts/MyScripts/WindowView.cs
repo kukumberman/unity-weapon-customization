@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using EFT.InventoryLogic;
 using ImGuiNET;
-using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 public class WindowView : MonoBehaviour
@@ -1111,6 +1110,13 @@ public class WindowView : MonoBehaviour
         if (collection.Items is MyEntry[] array)
         {
             Array.Sort(array, (a, b) => a.DisplayName.CompareTo(b.DisplayName));
+        }
+
+        for (int i = 0; i < collection.Items.Count; i++)
+        {
+            var item = collection.Items[i];
+            var num = i + 1;
+            item.DisplayName = string.Format("{0}. {1}", num, item.DisplayName);
         }
     }
 

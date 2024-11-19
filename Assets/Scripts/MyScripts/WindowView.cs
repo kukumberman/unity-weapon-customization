@@ -7,6 +7,9 @@ using UnityEngine;
 
 public class WindowView : MonoBehaviour
 {
+    private const string suffixKey1 = "Default";
+    private const string suffixKey2 = "Stock build";
+
     [SerializeField]
     private TarkovBehaviour _controller;
 
@@ -812,6 +815,7 @@ public class WindowView : MonoBehaviour
                     ModClass = x._required
                         ? EModClass.Master
                         : TarkovUtility.GetSlotModClass(modType),
+                    ModType = modType,
                     SelectedId = null,
                 };
 
@@ -1047,7 +1051,18 @@ public class WindowView : MonoBehaviour
         for (int i = 0; i < _uiSlots.Count; i++)
         {
             var slot = _uiSlots[i];
-            slot.LocalizedSlotName = GetLocalizedText(slot.SlotName.ToUpper());
+            var key = TarkovUtility.GetModSlotName(slot.ModType);
+
+            if (TryGetLocalizedText(key, out var localizedText))
+            {
+                localizedText = localizedText.ToUpper();
+            }
+            else
+            {
+                localizedText = GetLocalizedText(slot.SlotName.ToUpper());
+            }
+
+            slot.LocalizedSlotName = localizedText;
 
             foreach (var module in slot.Modules)
             {
@@ -1096,6 +1111,18 @@ public class WindowView : MonoBehaviour
         }
 
         return GetUndefinedStr(key);
+    }
+
+    private bool TryGetLocalizedText(string key, out string value)
+    {
+        if (_currentLanguageDict != null && _currentLanguageDict.TryGetValue(key, out value))
+        {
+            return true;
+        }
+
+        value = null;
+
+        return false;
     }
 
     private static string GetUndefinedStr(string key)
@@ -1167,7 +1194,7 @@ public class WindowView : MonoBehaviour
         {
             var rootId = preset._items[0]._tpl;
             var keyShortName = string.Format("{0} ShortName", rootId);
-            var suffixKey = preset._changeWeaponName ? presetId : "Default";
+            var suffixKey = preset._changeWeaponName ? presetId : suffixKey2;
 
             var a = GetLocalizedText(keyShortName);
             var b = GetLocalizedText(suffixKey);

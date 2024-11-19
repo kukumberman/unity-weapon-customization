@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using EFT.InventoryLogic;
 using EFT.UI.WeaponModding;
 using Newtonsoft.Json;
 using UnityEngine;
@@ -753,6 +754,7 @@ public sealed class SlotView
     public Vector2 BoneScreenPosition;
     public Vector2 SlotScreenPosition;
     public EModClass ModClass;
+    public EWeaponModType ModType;
     public List<MyEntry> Modules;
 
     public string SelectedId

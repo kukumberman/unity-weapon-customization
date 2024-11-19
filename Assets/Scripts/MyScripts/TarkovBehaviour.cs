@@ -62,6 +62,7 @@ public class TarkovBehaviour : MonoBehaviour
     private GameConfig _gameConfig;
     private MyWeaponRepository _weaponRepository;
     private WeaponHashService _hashService;
+    private WeaponSizeService _sizeService;
 
     private Dictionary<string, GameObject> _dict2 = new();
 
@@ -121,11 +122,24 @@ public class TarkovBehaviour : MonoBehaviour
 
     private void LoadRequired()
     {
+        var stopwatch = new System.Diagnostics.Stopwatch();
+        stopwatch.Start();
+
         LoadDatabaseJson();
 
+        Debug.Log(stopwatch.Elapsed.TotalMilliseconds);
+
+        stopwatch.Restart();
         LoadSettings();
 
+        Debug.Log(stopwatch.Elapsed.TotalMilliseconds);
+
+        stopwatch.Restart();
         LoadBundleManifest();
+
+        Debug.Log(stopwatch.Elapsed.TotalMilliseconds);
+
+        stopwatch.Stop();
 
         FinishLoading();
     }
@@ -151,6 +165,7 @@ public class TarkovBehaviour : MonoBehaviour
         _weaponRepository.Create();
 
         _hashService = new WeaponHashService(_weaponRepository);
+        _sizeService = new WeaponSizeService(_weaponRepository);
     }
 
     private void LoadBundleManifest()
@@ -441,6 +456,12 @@ public class TarkovBehaviour : MonoBehaviour
         }
 
         OnWeaponSpawned?.Invoke(weapon);
+
+        if (weapon != null)
+        {
+            var gridSize = _sizeService.CalculateSize(weapon);
+            Debug.Log(gridSize);
+        }
     }
 
     public void ClearWeaponAndCache()
@@ -681,6 +702,9 @@ public class TarkovBehaviour : MonoBehaviour
 
         Debug.Log(hashSet.Count);
         Debug.Assert(hashSet.Count == 1);
+
+        var hash = hashSet.ElementAt(0);
+        Debug.Log(hash);
     }
 }
 

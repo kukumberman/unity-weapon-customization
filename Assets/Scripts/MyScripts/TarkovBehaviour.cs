@@ -221,12 +221,14 @@ public class TarkovBehaviour : MonoBehaviour
 
         if (weapon != null)
         {
+            var hash = _hashService.ComputeHash(weapon);
+
             var gridSize = _sizeService.CalculateSize(weapon);
 
             var stopwatch = new System.Diagnostics.Stopwatch();
             stopwatch.Start();
 
-            _iconGenerator.Generate(rootInstance, gridSize);
+            _iconGenerator.Generate(rootInstance, gridSize, hash);
 
             stopwatch.Stop();
 

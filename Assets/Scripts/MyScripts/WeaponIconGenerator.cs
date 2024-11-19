@@ -8,12 +8,15 @@ public class WeaponIconGenerator : MonoBehaviour
     private Camera _camera;
 
     [SerializeField]
-    private Image _img;
+    private Image _imgContainer;
+
+    [SerializeField]
+    private Image _imgIcon;
 
     [SerializeField]
     private int _cellSize;
 
-    public void Generate(GameObject model, Vector2Int gridSize)
+    public void Generate(GameObject model, Vector2Int gridSize, string hash)
     {
         var textureSize = new Vector2Int(gridSize.x * _cellSize, gridSize.y * _cellSize);
 
@@ -23,8 +26,13 @@ public class WeaponIconGenerator : MonoBehaviour
 
         Destroy(modelClone);
 
-        _img.sprite = sprite;
-        _img.SetNativeSize();
+        _imgContainer.rectTransform.sizeDelta = textureSize;
+
+        _imgIcon.sprite = sprite;
+        _imgIcon.SetNativeSize();
+
+        sprite.texture.name = hash;
+        sprite.name = hash;
     }
 
     private Sprite GClass549_method_7_OR_GClass550_method_5(

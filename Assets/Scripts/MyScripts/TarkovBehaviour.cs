@@ -53,6 +53,9 @@ public class TarkovBehaviour : MonoBehaviour
     [SerializeField]
     private MaterialManager _materialManager;
 
+    [SerializeField]
+    private WeaponIconGenerator _iconGenerator;
+
     private AssetBundleManifest _manifest;
     private CustomManifest _customManifest;
     private Dictionary<string, AssetBundle> _bundleCache = new();
@@ -214,6 +217,21 @@ public class TarkovBehaviour : MonoBehaviour
             var part = weapon.Items[i];
 
             AttachWeaponPart(part);
+        }
+
+        if (weapon != null)
+        {
+            var gridSize = _sizeService.CalculateSize(weapon);
+
+            var stopwatch = new System.Diagnostics.Stopwatch();
+            stopwatch.Start();
+
+            _iconGenerator.Generate(rootInstance, gridSize);
+
+            stopwatch.Stop();
+
+            var ms = stopwatch.Elapsed.TotalMilliseconds;
+            Debug.LogFormat("Generated weapon icon in {0} ms", ms);
         }
     }
 
@@ -417,13 +435,7 @@ public class TarkovBehaviour : MonoBehaviour
             SpawnWeapon(_myWeapon);
         }
 
-        OnWeaponSpawned?.Invoke(weapon);
-
-        if (weapon != null)
-        {
-            var gridSize = _sizeService.CalculateSize(weapon);
-            Debug.Log(gridSize);
-        }
+        OnWeaponSpawned?.Invoke(_myWeapon);
     }
 
     public void ClearWeaponAndCache()

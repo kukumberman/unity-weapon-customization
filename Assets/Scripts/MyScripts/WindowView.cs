@@ -774,6 +774,12 @@ public class WindowView : MonoBehaviour
 
         var instance = _controller.GetBone(part.Id);
 
+        if (instance == null)
+        {
+            Debug.LogWarning("bone not found");
+            return;
+        }
+
         _uiSlots.AddRange(
             slots.Select(x =>
             {

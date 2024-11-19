@@ -35,6 +35,9 @@ public class TarkovBehaviour : MonoBehaviour
     private List<Material> _materials;
 
     [SerializeField]
+    private bool _spawnWeapon;
+
+    [SerializeField]
     private SpawnType _spawnType;
 
     [SerializeField]
@@ -83,21 +86,19 @@ public class TarkovBehaviour : MonoBehaviour
         {
             var preset = _weaponRepository.GetWeaponPresetById(_weaponPresetId);
             var weapon = MyWeaponRepository.ConvertPresetToWeapon(preset);
-            _myWeapon = weapon;
-            //CreateNewWeapon(weapon);
+            CreateNewWeapon(weapon);
         }
 
         if (_spawnType == SpawnType.TextAsset)
         {
-            _myWeapon = new();
-            _myWeapon.Items = JsonConvert.DeserializeObject<List<MyWeaponPart>>(_textAsset.text);
-            //SpawnWeapon(_myWeapon);
+            var weapon = new MyWeapon();
+            weapon.Items = JsonConvert.DeserializeObject<List<MyWeaponPart>>(_textAsset.text);
+            CreateNewWeapon(weapon);
         }
 
         if (_spawnType == SpawnType.RootId)
         {
-            _myWeapon = GenerateEmptyWeaponWithRoot(_weaponRootId);
-            //CreateNewWeapon(_weaponRootId);
+            CreateNewWeapon(_weaponRootId);
         }
     }
 
@@ -205,8 +206,6 @@ public class TarkovBehaviour : MonoBehaviour
 
             AttachWeaponPart(part);
         }
-
-        OnWeaponSpawned?.Invoke(weapon);
     }
 
     private GameObject SpawnWeaponRoot(string staticId)
@@ -297,8 +296,6 @@ public class TarkovBehaviour : MonoBehaviour
 
         if (prefab == null)
         {
-            Debug.Log("Using alternative name for loading prefab from bundle");
-
             var fixedName = FixAssetName(bundle, assetName);
             if (fixedName != null)
             {
@@ -407,21 +404,19 @@ public class TarkovBehaviour : MonoBehaviour
 
     public GameObject GetBone(string id)
     {
-        return _dict2[id];
+        if (_dict2.TryGetValue(id, out var bone))
+        {
+            return bone;
+        }
+
+        return null;
     }
 
     public void CreateNewWeapon(string weaponId)
     {
-        ClearWeapon();
+        var weapon = GenerateEmptyWeaponWithRoot(weaponId);
 
-        if (!Settings.KeepBundleCacheInMemory)
-        {
-            UnloadAndClearBundleCache();
-        }
-
-        _myWeapon = GenerateEmptyWeaponWithRoot(weaponId);
-
-        SpawnWeapon(_myWeapon);
+        CreateNewWeapon(weapon);
     }
 
     public void CreateNewWeapon(MyWeapon weapon)
@@ -439,7 +434,13 @@ public class TarkovBehaviour : MonoBehaviour
             PresetName = weapon.PresetName,
             Items = new List<MyWeaponPart>(weapon.Items),
         };
-        SpawnWeapon(_myWeapon);
+
+        if (_spawnWeapon)
+        {
+            SpawnWeapon(_myWeapon);
+        }
+
+        OnWeaponSpawned?.Invoke(weapon);
     }
 
     public void ClearWeaponAndCache()
@@ -742,6 +743,11 @@ public class MyWeapon
         for (int i = 0; i < length; i++)
         {
             var item = Items[i];
+
+            if (item.ParentId == null)
+            {
+                continue;
+            }
 
             if (dict.TryGetValue(item.ParentId, out var list))
             {

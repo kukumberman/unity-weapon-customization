@@ -628,6 +628,8 @@ MonoBehaviour:
   - {fileID: -876546973899608171, guid: 71f2652b3b4cdac4aa1c5ebe8809f9e0, type: 3}
   - {fileID: -876546973899608171, guid: c3b6613f2772915419f0acb32f73ad02, type: 3}
   - {fileID: -876546973899608171, guid: 80d8870e77b9b5e41870971d7a49d8d5, type: 3}
+  _spawnType: 3
+  _weaponPresetId: 5af08cf886f774223c269184
   _weaponRootId: 5447a9cd4bdc2dbd208b4567
   _textAsset: {fileID: 4900000, guid: c423d4a82397a9649a05df784754865d, type: 3}
   _weaponPreview: {fileID: 821872639}

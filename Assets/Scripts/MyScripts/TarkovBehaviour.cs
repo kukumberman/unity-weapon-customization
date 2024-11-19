@@ -4,11 +4,18 @@ using System.IO;
 using System.Linq;
 using EFT.UI.WeaponModding;
 using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 public class TarkovBehaviour : MonoBehaviour
 {
+    private enum SpawnType
+    {
+        None,
+        RootId,
+        PresetId,
+        TextAsset,
+    }
+
     public event Action OnDataLoaded;
     public event Action<MyWeapon> OnWeaponSpawned;
     public event Action<MyWeaponPart> OnWeaponPartSpawned;
@@ -28,6 +35,12 @@ public class TarkovBehaviour : MonoBehaviour
     private List<Material> _materials;
 
     [SerializeField]
+    private SpawnType _spawnType;
+
+    [SerializeField]
+    private string _weaponPresetId;
+
+    [SerializeField]
     private string _weaponRootId;
 
     [SerializeField]
@@ -45,6 +58,7 @@ public class TarkovBehaviour : MonoBehaviour
 
     private GameConfig _gameConfig;
     private MyWeaponRepository _weaponRepository;
+    private WeaponHashService _hashService;
 
     private Dictionary<string, GameObject> _dict2 = new();
 
@@ -53,6 +67,7 @@ public class TarkovBehaviour : MonoBehaviour
     private MyWeapon _myWeapon;
 
     public MyWeaponRepository WeaponRepository => _weaponRepository;
+    public WeaponHashService HashService => _hashService;
     public GeneralSettings Settings { get; private set; }
     public ILocalizationProvider LocalizationProvider { get; private set; }
     public bool IsLoaded { get; private set; }
@@ -64,15 +79,25 @@ public class TarkovBehaviour : MonoBehaviour
 
         LoadRequired();
 
-        if (_textAsset != null)
+        if (_spawnType == SpawnType.PresetId)
+        {
+            var preset = _weaponRepository.GetWeaponPresetById(_weaponPresetId);
+            var weapon = MyWeaponRepository.ConvertPresetToWeapon(preset);
+            _myWeapon = weapon;
+            //CreateNewWeapon(weapon);
+        }
+
+        if (_spawnType == SpawnType.TextAsset)
         {
             _myWeapon = new();
             _myWeapon.Items = JsonConvert.DeserializeObject<List<MyWeaponPart>>(_textAsset.text);
-            SpawnWeapon(_myWeapon);
+            //SpawnWeapon(_myWeapon);
         }
-        else if (!string.IsNullOrEmpty(_weaponRootId))
+
+        if (_spawnType == SpawnType.RootId)
         {
-            CreateNewWeapon(_weaponRootId);
+            _myWeapon = GenerateEmptyWeaponWithRoot(_weaponRootId);
+            //CreateNewWeapon(_weaponRootId);
         }
     }
 
@@ -123,6 +148,8 @@ public class TarkovBehaviour : MonoBehaviour
 
         _weaponRepository = new MyWeaponRepository(provider);
         _weaponRepository.Create();
+
+        _hashService = new WeaponHashService(_weaponRepository);
     }
 
     private void LoadBundleManifest()
@@ -361,6 +388,23 @@ public class TarkovBehaviour : MonoBehaviour
         }
     }
 
+    private MyWeapon GenerateEmptyWeaponWithRoot(string weaponId)
+    {
+        var root = new MyWeaponPart
+        {
+            Id = GenerateId(),
+            ParentId = "",
+            SlotName = "",
+            StaticId = weaponId,
+        };
+
+        var weapon = new MyWeapon();
+
+        weapon.Items.Add(root);
+
+        return weapon;
+    }
+
     public GameObject GetBone(string id)
     {
         return _dict2[id];
@@ -375,15 +419,7 @@ public class TarkovBehaviour : MonoBehaviour
             UnloadAndClearBundleCache();
         }
 
-        var root = new MyWeaponPart
-        {
-            Id = GenerateId(),
-            ParentId = "",
-            SlotName = "",
-            StaticId = weaponId,
-        };
-
-        _myWeapon = new MyWeapon { Items = new List<MyWeaponPart> { root } };
+        _myWeapon = GenerateEmptyWeaponWithRoot(weaponId);
 
         SpawnWeapon(_myWeapon);
     }
@@ -622,6 +658,29 @@ public class TarkovBehaviour : MonoBehaviour
 
         File.WriteAllText(path, json);
     }
+
+    [ContextMenu(nameof(Debug_PrintHashes))]
+    private void Debug_PrintHashes()
+    {
+        if (_myWeapon == null)
+        {
+            return;
+        }
+
+        var random = new System.Random(0);
+
+        var hashSet = Enumerable
+            .Range(0, 100)
+            .Select(x =>
+            {
+                CollectionUtility.ShuffleNonAlloc(_myWeapon.Items, random);
+                return _hashService.ComputeHash(_myWeapon);
+            })
+            .ToHashSet();
+
+        Debug.Log(hashSet.Count);
+        Debug.Assert(hashSet.Count == 1);
+    }
 }
 
 public class SlotJson
@@ -650,6 +709,48 @@ public class MyWeapon
     public string Id;
     public string PresetName;
     public List<MyWeaponPart> Items = new();
+
+    public Dictionary<string, MyWeaponPart> BuildDict()
+    {
+        var dict = new Dictionary<string, MyWeaponPart>();
+
+        var length = Items.Count;
+
+        for (int i = 0; i < length; i++)
+        {
+            var item = Items[i];
+
+            dict.Add(item.Id, item);
+        }
+
+        return dict;
+    }
+
+    public Dictionary<string, List<string>> BuildDictOfDynamicChildrens()
+    {
+        var dict = new Dictionary<string, List<string>>();
+
+        var length = Items.Count;
+
+        for (int i = 0; i < length; i++)
+        {
+            var item = Items[i];
+
+            dict.Add(item.Id, new List<string>());
+        }
+
+        for (int i = 0; i < length; i++)
+        {
+            var item = Items[i];
+
+            if (dict.TryGetValue(item.ParentId, out var list))
+            {
+                list.Add(item.Id);
+            }
+        }
+
+        return dict;
+    }
 }
 
 public class MyWeaponPart

@@ -491,7 +491,7 @@ public class WindowView : MonoBehaviour
                 continue;
             }
 
-            var slotIsEmpty = slot.SelectedId == null;
+            var slotIsEmpty = slot.IsEmpty;
 
             var position = slot.BoneScreenPosition;
 
@@ -569,7 +569,7 @@ public class WindowView : MonoBehaviour
 
         ImGui.SetNextWindowPos(slot.SlotScreenPosition, ImGuiCond.Always);
 
-        var isEmpty = slot.SelectedId == null;
+        var isEmpty = slot.IsEmpty;
 
         if (ImGui.Begin($"{slot.Id}##SLOT", windowFlags))
         {
@@ -595,9 +595,7 @@ public class WindowView : MonoBehaviour
             }
             else
             {
-                var item = _weaponRepository.GetItemById(slot.SelectedId);
-                var displayName = item._name;
-                ImGui.Text(displayName);
+                ImGui.Text(slot.SelectedModule.DisplayName);
             }
 
             if (!isEmpty)
@@ -651,7 +649,7 @@ public class WindowView : MonoBehaviour
 
     private void DrawSlotWindowModules(SlotView slot)
     {
-        var isEmpty = slot.SelectedId == null;
+        var isEmpty = slot.IsEmpty;
 
         var moduleCount = slot.Modules.Count;
 
@@ -677,25 +675,26 @@ public class WindowView : MonoBehaviour
         ImGui.BeginChild(
             $"##Scroll-{slot.Id}",
             new Vector2(0f, height),
-            ImGuiChildFlags.AutoResizeX,
-            ImGuiWindowFlags.HorizontalScrollbar
+            ImGuiChildFlags.ResizeX,
+            ImGuiWindowFlags.HorizontalScrollbar | ImGuiWindowFlags.NoSavedSettings
         );
 
         for (int i = 0; i < moduleCount; i++)
         {
-            var moduleId = slot.Modules[i];
+            var module = slot.Modules[i];
+            var moduleId = module.Id;
 
             var isSelected = moduleId == slot.SelectedId;
 
             if (isSelected)
             {
                 ImGui.BeginDisabled();
+
+                ImGui.AlignTextToFramePadding();
+                ImGui.Bullet();
             }
 
-            var item = _weaponRepository.GetItemById(moduleId);
-            var displayName = item._name;
-
-            if (ImGui.Button($"{displayName}##{moduleId}"))
+            if (ImGui.Button($"{module.DisplayName}##{moduleId}"))
             {
                 ExecuteInNextFrame(() =>
                 {
@@ -706,6 +705,13 @@ public class WindowView : MonoBehaviour
             if (isSelected)
             {
                 ImGui.EndDisabled();
+            }
+
+            var isHovered = ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled);
+
+            if (isHovered && !string.IsNullOrEmpty(module.Tooltip))
+            {
+                ImGui.SetTooltip(module.Tooltip);
             }
         }
 
@@ -807,11 +813,13 @@ public class WindowView : MonoBehaviour
                         ? EModClass.Master
                         : TarkovUtility.GetSlotModClass(modType),
                     SelectedId = null,
-                    Modules = new List<string>(),
                 };
 
                 var modules = x._props.filters[0].Filter;
-                slotView.Modules.AddRange(modules);
+
+                slotView.Modules = modules
+                    .Select(x => new MyEntry { Id = x, DisplayName = "" })
+                    .ToList();
 
                 return slotView;
             })
@@ -1033,10 +1041,19 @@ public class WindowView : MonoBehaviour
 
     private void UpdateSlotsLanguage()
     {
+        var formatShortName = "{0} ShortName";
+        var formatName = "{0} Name";
+
         for (int i = 0; i < _uiSlots.Count; i++)
         {
             var slot = _uiSlots[i];
             slot.LocalizedSlotName = GetLocalizedText(slot.SlotName.ToUpper());
+
+            foreach (var module in slot.Modules)
+            {
+                module.DisplayName = GetLocalizedText(string.Format(formatShortName, module.Id));
+                module.Tooltip = GetLocalizedText(string.Format(formatName, module.Id));
+            }
         }
     }
 
@@ -1173,6 +1190,7 @@ public class MyEntry
 {
     public string Id;
     public string DisplayName;
+    public string Tooltip;
 }
 
 public class WindowViewLanguageModel

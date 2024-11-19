@@ -753,8 +753,30 @@ public sealed class SlotView
     public Vector2 BoneScreenPosition;
     public Vector2 SlotScreenPosition;
     public EModClass ModClass;
-    public string SelectedId;
-    public List<string> Modules;
+    public List<MyEntry> Modules;
+
+    public string SelectedId
+    {
+        get => _selectedId;
+        set
+        {
+            _selectedId = value;
+
+            if (_selectedId != null)
+            {
+                SelectedModule = Modules.Find(x => x.Id == _selectedId);
+            }
+            else
+            {
+                SelectedModule = null;
+            }
+        }
+    }
+
+    public bool IsEmpty => _selectedId == null;
+
+    public MyEntry SelectedModule { get; private set; }
+    private string _selectedId;
 }
 
 public sealed class GeneralSettings

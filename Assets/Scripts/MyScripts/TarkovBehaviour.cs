@@ -56,6 +56,8 @@ public class TarkovBehaviour : MonoBehaviour
     public MyWeaponRepository WeaponRepository => _weaponRepository;
     public GeneralSettings Settings { get; private set; }
     public ILocalizationProvider LocalizationProvider { get; private set; }
+    public bool IsLoaded { get; private set; }
+    public MyWeapon Weapon => _myWeapon;
 
     private void Start()
     {
@@ -116,6 +118,8 @@ public class TarkovBehaviour : MonoBehaviour
         _localeInterface = new();
 
         LoadSettings();
+
+        IsLoaded = true;
 
         OnDataLoaded?.Invoke();
     }

@@ -71,6 +71,8 @@ public class WindowView : MonoBehaviour
     private List<MyWeaponCollection> _weaponRoots;
     private List<MyWeaponCollection> _weaponPresets;
 
+    private bool _isCreated = false;
+
     private void Awake()
     {
         _canvas = _ellipseTransform.GetComponentInParent<Canvas>();
@@ -98,11 +100,29 @@ public class WindowView : MonoBehaviour
         _controller.OnCleared -= Controller_OnCleared;
     }
 
+    private void Start()
+    {
+        if (_controller.IsLoaded && !_isCreated)
+        {
+            Controller_OnDataLoaded();
+
+            if (_controller.Weapon != null)
+            {
+                Controller_OnWeaponSpawned(_controller.Weapon);
+            }
+        }
+    }
+
     private void Update()
     {
         while (_actionQueue.TryDequeue(out var action))
         {
             action.Invoke();
+        }
+
+        if (!_controller.IsLoaded)
+        {
+            return;
         }
 
         if (Input.GetKeyDown(KeyCode.Alpha1))
@@ -152,6 +172,8 @@ public class WindowView : MonoBehaviour
         SetupModClasses();
 
         UpdateStateOfModClasses();
+
+        _isCreated = true;
     }
 
     private void Controller_OnWeaponSpawned(MyWeapon weapon)
@@ -215,6 +237,12 @@ public class WindowView : MonoBehaviour
         if (ImGui.Begin("My Window"))
         {
             ImGui.Checkbox("Show demo window", ref _showDemoWindow);
+
+            if (!_controller.IsLoaded)
+            {
+                ImGui.End();
+                return;
+            }
 
             DrawSettings();
 

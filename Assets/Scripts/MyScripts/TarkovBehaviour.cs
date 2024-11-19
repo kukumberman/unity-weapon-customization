@@ -45,8 +45,6 @@ public class TarkovBehaviour : MonoBehaviour
     private GameConfig _gameConfig;
     private MyWeaponRepository _weaponRepository;
 
-    private Dictionary<string, string> _localeInterface;
-
     private Dictionary<string, GameObject> _dict2 = new();
 
     private Dictionary<string, Material> _materialDict = new();
@@ -63,9 +61,7 @@ public class TarkovBehaviour : MonoBehaviour
     {
         SetupMaterialCollection();
 
-        LoadDatabaseJson();
-
-        LoadBundleManifest();
+        LoadRequired();
 
         if (_textAsset != null)
         {
@@ -96,6 +92,24 @@ public class TarkovBehaviour : MonoBehaviour
         }
     }
 
+    private void LoadRequired()
+    {
+        LoadDatabaseJson();
+
+        LoadSettings();
+
+        LoadBundleManifest();
+
+        FinishLoading();
+    }
+
+    private void FinishLoading()
+    {
+        IsLoaded = true;
+
+        OnDataLoaded?.Invoke();
+    }
+
     private void LoadDatabaseJson()
     {
         var configFile = Application.isEditor ? _configFileInEditor : _configFile;
@@ -108,20 +122,6 @@ public class TarkovBehaviour : MonoBehaviour
 
         _weaponRepository = new MyWeaponRepository(provider);
         _weaponRepository.Create();
-
-        //var pathToJson = Path.Combine(_directoryOfDbJson, "locales", "en", "interface.json");
-        //var localeInterfaceJson = File.ReadAllText(pathToJson);
-
-        //_localeInterface = JsonConvert.DeserializeObject<Dictionary<string, string>>(
-        //    localeInterfaceJson
-        //);
-        _localeInterface = new();
-
-        LoadSettings();
-
-        IsLoaded = true;
-
-        OnDataLoaded?.Invoke();
     }
 
     private void LoadBundleManifest()

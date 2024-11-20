@@ -251,8 +251,10 @@ public class WindowView : MonoBehaviour
 
     private void DrawMainWindow()
     {
-        if (ImGui.Begin("My Window"))
+        if (ImGui.Begin("My Window", ImGuiWindowFlags.MenuBar))
         {
+            DrawMenuBar();
+
             ImGui.Checkbox("Show demo window", ref _showDemoWindow);
 
             if (!_controller.IsLoaded)
@@ -312,6 +314,28 @@ public class WindowView : MonoBehaviour
             }
 
             ImGui.End();
+        }
+    }
+
+    private void DrawMenuBar()
+    {
+        if (ImGui.BeginMenuBar())
+        {
+            if (ImGui.BeginMenu("General"))
+            {
+                if (ImGui.MenuItem("Quit"))
+                {
+#if UNITY_EDITOR
+                    UnityEditor.EditorApplication.isPlaying = false;
+#else
+                    Application.Quit();
+#endif
+                }
+
+                ImGui.EndMenu();
+            }
+
+            ImGui.EndMenuBar();
         }
     }
 

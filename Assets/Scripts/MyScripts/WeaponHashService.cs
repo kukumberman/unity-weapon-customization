@@ -37,9 +37,13 @@ public sealed class WeaponHashService
 
         queue.Enqueue(weapon.Items[0].Id);
 
+        // todo: avoid this call, it was made before
+        var dict2 = weapon.BuildDict();
+
         while (queue.TryDequeue(out var id))
         {
-            sortedList.Add(id);
+            var staticId = dict2[id].StaticId;
+            sortedList.Add(staticId);
 
             var children = dict[id];
 

@@ -302,23 +302,14 @@ public class WindowView : MonoBehaviour
 
     private void DrawTabs()
     {
-        if (ImGui.BeginTabBar("my_tabs"))
+        if (ImGui.CollapsingHeader(_languageModel.TabTitleAllWeapons))
         {
-            if (ImGui.BeginTabItem(_languageModel.TabTitleAllWeapons))
-            {
-                DrawCollection(_weaponRoots, WeaponRootClickHandler);
+            DrawCollection(_weaponRoots, WeaponRootClickHandler);
+        }
 
-                ImGui.EndTabItem();
-            }
-
-            if (ImGui.BeginTabItem(_languageModel.TabTitleWeaponPresets))
-            {
-                DrawCollection(_weaponPresets, WeaponPresetClickHandler);
-
-                ImGui.EndTabItem();
-            }
-
-            ImGui.EndTabBar();
+        if (ImGui.CollapsingHeader(_languageModel.TabTitleWeaponPresets))
+        {
+            DrawCollection(_weaponPresets, WeaponPresetClickHandler);
         }
     }
 

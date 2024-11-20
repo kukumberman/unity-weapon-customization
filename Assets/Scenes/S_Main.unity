@@ -836,6 +836,7 @@ MonoBehaviour:
   - {fileID: -876546973899608171, guid: 71f2652b3b4cdac4aa1c5ebe8809f9e0, type: 3}
   - {fileID: -876546973899608171, guid: c3b6613f2772915419f0acb32f73ad02, type: 3}
   - {fileID: -876546973899608171, guid: 80d8870e77b9b5e41870971d7a49d8d5, type: 3}
+  _fallbackMaterial: {fileID: 2100000, guid: c319faf21e4bb1947af80f2ed07a4260, type: 2}
 --- !u!1 &832575517
 GameObject:
   m_ObjectHideFlags: 0

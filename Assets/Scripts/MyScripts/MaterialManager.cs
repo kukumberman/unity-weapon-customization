@@ -9,7 +9,12 @@ public class MaterialManager : MonoBehaviour
     [SerializeField]
     private List<Material> _materials;
 
+    [SerializeField]
+    private Material _fallbackMaterial;
+
     private Dictionary<string, Material> _materialDict = new();
+
+    private string _customMaterialPrefix = "Bullshit-";
 
     private void Awake()
     {
@@ -22,7 +27,7 @@ public class MaterialManager : MonoBehaviour
         {
             var material = _materials[i];
 
-            var anotherName = material.name.Replace("_", "/").Replace("Bullshit-", "");
+            var anotherName = material.name.Replace("_", "/").Replace(_customMaterialPrefix, "");
 
             _materialDict.Add(anotherName, material);
         }
@@ -52,9 +57,18 @@ public class MaterialManager : MonoBehaviour
 
             foreach (var m in sharedMaterials)
             {
-                if (_materialDict.TryGetValue(m.shader.name, out var customMaterial))
+                var shaderName = m.shader.name;
+
+                if (_materialDict.TryGetValue(shaderName, out var customMaterial))
                 {
                     m.shader = customMaterial.shader;
+
+                    continue;
+                }
+
+                if (_fallbackMaterial != null && !shaderName.Contains(_customMaterialPrefix))
+                {
+                    m.shader = _fallbackMaterial.shader;
                 }
             }
         }

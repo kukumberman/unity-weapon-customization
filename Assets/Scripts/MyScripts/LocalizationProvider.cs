@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -52,8 +53,12 @@ public class SptLocalizationProvider : ILocalizationProvider
 
         var newDict = JsonConvert.DeserializeObject<Dictionary<string, string>>(json);
 
-        _globals.Add(languageKey, newDict);
+        var comparer = StringComparer.OrdinalIgnoreCase;
 
-        return newDict;
+        var targetDict = new Dictionary<string, string>(newDict, comparer);
+
+        _globals.Add(languageKey, targetDict);
+
+        return targetDict;
     }
 }

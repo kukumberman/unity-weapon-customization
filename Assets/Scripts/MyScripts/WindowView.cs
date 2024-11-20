@@ -366,9 +366,15 @@ public class WindowView : MonoBehaviour
 
         if (ImGui.IsItemHovered())
         {
-            ImGui.SetTooltip(
-                "When enabled - provides faster load time for objects, but consumes more RAM in long-time perspective"
-            );
+            var str =
+                "When enabled - provides faster load time for objects, but consumes more RAM in long-time perspective";
+            var textSize = ImGui.CalcTextSize(str);
+
+            ImGui.BeginTooltip();
+            ImGui.PushTextWrapPos(textSize.x * 0.5f);
+            ImGui.Text(str);
+            ImGui.PopTextWrapPos();
+            ImGui.EndTooltip();
         }
 
         ImGui.Text("Fonts");

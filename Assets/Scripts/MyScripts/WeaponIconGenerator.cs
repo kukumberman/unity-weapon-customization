@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.IO;
 using EFT.UI.WeaponModding;
 using UnityEngine;
 using UnityEngine.UI;
@@ -16,8 +18,47 @@ public class WeaponIconGenerator : MonoBehaviour
     [SerializeField]
     private int _cellSize;
 
+    [SerializeField]
+    private bool _useCache;
+
+    private Dictionary<string, Sprite> _iconCacheMap = new();
+
+    private string _cacheDirectory;
+
+    private void Awake()
+    {
+        _cacheDirectory = Path.Combine(Application.persistentDataPath, "IconCache");
+
+        if (!Directory.Exists(_cacheDirectory))
+        {
+            Directory.CreateDirectory(_cacheDirectory);
+        }
+    }
+
+    private void OnDestroy()
+    {
+        foreach (var sprite in _iconCacheMap.Values)
+        {
+            Destroy(sprite.texture);
+            Destroy(sprite);
+        }
+
+        _iconCacheMap.Clear();
+    }
+
     public void Generate(GameObject model, Vector2Int gridSize, string hash)
     {
+        if (_useCache)
+        {
+            var existingSprite = GetSpriteFromCache(hash);
+
+            if (existingSprite != null)
+            {
+                AssignSpriteToImage(existingSprite);
+                return;
+            }
+        }
+
         var textureSize = new Vector2Int(gridSize.x * _cellSize, gridSize.y * _cellSize);
 
         var modelClone = Instantiate(model);
@@ -26,13 +67,77 @@ public class WeaponIconGenerator : MonoBehaviour
 
         Destroy(modelClone);
 
-        _imgContainer.rectTransform.sizeDelta = textureSize;
-
-        _imgIcon.sprite = sprite;
-        _imgIcon.SetNativeSize();
+        AssignSpriteToImage(sprite);
 
         sprite.texture.name = hash;
         sprite.name = hash;
+
+        if (_useCache)
+        {
+            AddSpriteToCache(sprite, true);
+        }
+    }
+
+    private Sprite GetSpriteFromCache(string hash)
+    {
+        if (_iconCacheMap.TryGetValue(hash, out var sprite))
+        {
+            return sprite;
+        }
+
+        var path = GetIconPath(hash);
+
+        if (!File.Exists(path))
+        {
+            return null;
+        }
+
+        var bytes = File.ReadAllBytes(path);
+
+        var texture = new Texture2D(1, 1);
+        if (!texture.LoadImage(bytes, true))
+        {
+            Destroy(texture);
+            return null;
+        }
+
+        var newSprite = GClass548_smethod_1(texture);
+        newSprite.texture.name = hash;
+        newSprite.name = hash;
+
+        AddSpriteToCache(newSprite, false);
+
+        return newSprite;
+    }
+
+    private void AddSpriteToCache(Sprite sprite, bool saveToFile)
+    {
+        var hash = sprite.name;
+
+        _iconCacheMap.Add(hash, sprite);
+
+        if (saveToFile)
+        {
+            var path = GetIconPath(hash);
+
+            var bytes = sprite.texture.EncodeToPNG();
+
+            File.WriteAllBytes(path, bytes);
+        }
+    }
+
+    private string GetIconPath(string hash)
+    {
+        var filename = string.Format("{0}.png", hash);
+        return Path.Combine(_cacheDirectory, filename);
+    }
+
+    private void AssignSpriteToImage(Sprite sprite)
+    {
+        _imgContainer.rectTransform.sizeDelta = sprite.rect.size;
+
+        _imgIcon.sprite = sprite;
+        _imgIcon.SetNativeSize();
     }
 
     private Sprite GClass549_method_7_OR_GClass550_method_5(
@@ -107,6 +212,29 @@ public class WeaponIconGenerator : MonoBehaviour
         Graphics.SetRenderTarget(tex);
         GL.Clear(true, true, new Color(0f, 0f, 0f, 0f));
         RenderTexture.active = active;
+    }
+
+    [ContextMenu(nameof(OpenIconCacheFolder))]
+    private void OpenIconCacheFolder()
+    {
+        if (_cacheDirectory == null)
+        {
+            return;
+        }
+
+        var path = _cacheDirectory.Replace("/", @"\");
+
+        string arguments = $"\"{path}\"";
+
+        var info = new System.Diagnostics.ProcessStartInfo
+        {
+            FileName = "explorer.exe",
+            Arguments = arguments,
+        };
+
+        var process = System.Diagnostics.Process.Start(info);
+        process.WaitForExit();
+        process.Close();
     }
 }
 

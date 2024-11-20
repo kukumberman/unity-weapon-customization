@@ -1456,6 +1456,7 @@ MonoBehaviour:
   _imgContainer: {fileID: 1061186503}
   _imgIcon: {fileID: 248705675}
   _cellSize: 63
+  _useCache: 1
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

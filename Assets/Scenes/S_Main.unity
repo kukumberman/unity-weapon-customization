@@ -776,7 +776,7 @@ MonoBehaviour:
   _weaponRootId: 5447a9cd4bdc2dbd208b4567
   _textAsset: {fileID: 4900000, guid: c423d4a82397a9649a05df784754865d, type: 3}
   _weaponPreview: {fileID: 821872639}
-  WeaponRotationSpeed: 3
+  WeaponRotationSpeed: 300
   _materialManager: {fileID: 821872643}
   _iconGenerator: {fileID: 1395660297}
 --- !u!4 &821872641

@@ -716,6 +716,7 @@ public class WindowView : MonoBehaviour
                     ExecuteInNextFrame(() =>
                     {
                         _controller.RemoveModuleFromSlot(slot);
+                        _controller.UpdateIcon();
                     });
                 }
             }
@@ -808,6 +809,7 @@ public class WindowView : MonoBehaviour
                 ExecuteInNextFrame(() =>
                 {
                     _controller.AttachModuleToSlot(slot, moduleId);
+                    _controller.UpdateIcon();
                 });
             }
 

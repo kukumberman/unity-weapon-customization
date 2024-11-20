@@ -222,22 +222,40 @@ public class TarkovBehaviour : MonoBehaviour
             AttachWeaponPart(part);
         }
 
-        if (weapon != null)
+        UpdateIcon();
+    }
+
+    public void UpdateIcon()
+    {
+        if (_myWeapon == null || _myWeapon.Items.Count == 0)
         {
-            var hash = _hashService.ComputeHash(weapon);
-
-            var gridSize = _sizeService.CalculateSize(weapon);
-
-            var stopwatch = new System.Diagnostics.Stopwatch();
-            stopwatch.Start();
-
-            _iconGenerator.Generate(rootInstance, gridSize, hash);
-
-            stopwatch.Stop();
-
-            var ms = stopwatch.Elapsed.TotalMilliseconds;
-            Debug.LogFormat("Generated weapon icon in {0} ms", ms);
+            _iconGenerator.HideIcon();
+            return;
         }
+
+        var root = _myWeapon.Items[0];
+
+        if (!_dict2.TryGetValue(root.Id, out var rootInstance))
+        {
+            _iconGenerator.HideIcon();
+            return;
+        }
+
+        var hash = _hashService.ComputeHash(_myWeapon);
+
+        Debug.LogError(hash);
+
+        var gridSize = _sizeService.CalculateSize(_myWeapon);
+
+        var stopwatch = new System.Diagnostics.Stopwatch();
+        stopwatch.Start();
+
+        _iconGenerator.ApplyIcon(rootInstance, gridSize, hash);
+
+        stopwatch.Stop();
+
+        var ms = stopwatch.Elapsed.TotalMilliseconds;
+        Debug.LogFormat("Generated weapon icon in {0} ms", ms);
     }
 
     private GameObject SpawnWeaponRoot(string staticId)
@@ -473,6 +491,8 @@ public class TarkovBehaviour : MonoBehaviour
 
         _dict2.Clear();
 
+        UpdateIcon();
+
         OnCleared?.Invoke();
     }
 
@@ -540,6 +560,7 @@ public class TarkovBehaviour : MonoBehaviour
 
             if (removed)
             {
+                instance.transform.SetParent(null);
                 Destroy(instance.gameObject);
             }
         }

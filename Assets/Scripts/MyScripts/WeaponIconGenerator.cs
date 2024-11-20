@@ -31,10 +31,7 @@ public class WeaponIconGenerator : MonoBehaviour
     {
         _cacheDirectory = Path.Combine(Application.persistentDataPath, "IconCache");
 
-        if (!Directory.Exists(_cacheDirectory))
-        {
-            Directory.CreateDirectory(_cacheDirectory);
-        }
+        EnsureDirectoryExists();
     }
 
     private void OnDestroy()
@@ -48,14 +45,22 @@ public class WeaponIconGenerator : MonoBehaviour
         _iconCacheMap.Clear();
     }
 
-    public void Generate(GameObject model, Vector2Int gridSize, string hash)
+    public void HideIcon()
     {
+        _imgContainer.gameObject.SetActive(false);
+    }
+
+    public void ApplyIcon(GameObject model, Vector2Int gridSize, string hash)
+    {
+        _imgContainer.gameObject.SetActive(true);
+
         if (_useCache)
         {
             var existingSprite = GetSpriteFromCache(hash);
 
             if (existingSprite != null)
             {
+                Debug.Log("from cache");
                 AssignSpriteToImage(existingSprite);
                 return;
             }
@@ -120,11 +125,21 @@ public class WeaponIconGenerator : MonoBehaviour
 
         if (saveToFile)
         {
+            EnsureDirectoryExists();
+
             var path = GetIconPath(hash);
 
             var bytes = sprite.texture.EncodeToPNG();
 
             File.WriteAllBytes(path, bytes);
+        }
+    }
+
+    private void EnsureDirectoryExists()
+    {
+        if (!Directory.Exists(_cacheDirectory))
+        {
+            Directory.CreateDirectory(_cacheDirectory);
         }
     }
 

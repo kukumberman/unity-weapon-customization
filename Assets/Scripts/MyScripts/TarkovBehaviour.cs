@@ -75,6 +75,7 @@ public class TarkovBehaviour : MonoBehaviour
     public ILocalizationProvider LocalizationProvider { get; private set; }
     public bool IsLoaded { get; private set; }
     public MyWeapon Weapon => _myWeapon;
+    public string ConfigDirectory { get; private set; }
 
     private void Start()
     {
@@ -150,8 +151,10 @@ public class TarkovBehaviour : MonoBehaviour
 
     private void LoadDatabaseJson()
     {
+        ConfigDirectory = Application.streamingAssetsPath;
+
         var configFile = Application.isEditor ? _configFileInEditor : _configFile;
-        var json = File.ReadAllText(Path.Combine(Application.streamingAssetsPath, configFile));
+        var json = File.ReadAllText(Path.Combine(ConfigDirectory, configFile));
         _gameConfig = JsonConvert.DeserializeObject<GameConfig>(json);
 
         var provider = GetDatabaseProvider(_gameConfig);

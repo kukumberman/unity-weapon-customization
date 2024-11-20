@@ -25,6 +25,8 @@ public class WeaponIconGenerator : MonoBehaviour
 
     private string _cacheDirectory;
 
+    public string IconCacheDirectory => _cacheDirectory;
+
     private void Awake()
     {
         _cacheDirectory = Path.Combine(Application.persistentDataPath, "IconCache");
@@ -217,24 +219,7 @@ public class WeaponIconGenerator : MonoBehaviour
     [ContextMenu(nameof(OpenIconCacheFolder))]
     private void OpenIconCacheFolder()
     {
-        if (_cacheDirectory == null)
-        {
-            return;
-        }
-
-        var path = _cacheDirectory.Replace("/", @"\");
-
-        string arguments = $"\"{path}\"";
-
-        var info = new System.Diagnostics.ProcessStartInfo
-        {
-            FileName = "explorer.exe",
-            Arguments = arguments,
-        };
-
-        var process = System.Diagnostics.Process.Start(info);
-        process.WaitForExit();
-        process.Close();
+        FileSystemUtility.OpenDirectory(_cacheDirectory);
     }
 }
 

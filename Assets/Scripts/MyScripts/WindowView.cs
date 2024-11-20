@@ -89,9 +89,12 @@ public class WindowView : MonoBehaviour
 
     private bool _isCreated = false;
 
+    private WeaponIconGenerator _weaponIconGenerator;
+
     private void Awake()
     {
         _canvas = _ellipseTransform.GetComponentInParent<Canvas>();
+        _weaponIconGenerator = FindObjectOfType<WeaponIconGenerator>();
     }
 
     private void OnEnable()
@@ -323,6 +326,23 @@ public class WindowView : MonoBehaviour
         {
             if (ImGui.BeginMenu("General"))
             {
+                if (ImGui.BeginMenu("Open"))
+                {
+                    if (ImGui.MenuItem("Config directory"))
+                    {
+                        FileSystemUtility.OpenDirectory(_controller.ConfigDirectory);
+                    }
+
+                    if (ImGui.MenuItem("Icon cache directory"))
+                    {
+                        FileSystemUtility.OpenDirectory(_weaponIconGenerator.IconCacheDirectory);
+                    }
+
+                    ImGui.EndMenu();
+                }
+
+                ImGui.Separator();
+
                 if (ImGui.MenuItem("Quit"))
                 {
 #if UNITY_EDITOR

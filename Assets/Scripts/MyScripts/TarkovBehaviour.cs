@@ -801,6 +801,9 @@ public sealed class GeneralSettings
     public string PreferredLanguage;
     public string PreferredFont;
     public string ModClassBinaryFlags;
+    public Vector2Int ScreenResolution;
+    public FullScreenMode ScreenMode;
+    public bool VSync;
 }
 
 public class SerializedItem

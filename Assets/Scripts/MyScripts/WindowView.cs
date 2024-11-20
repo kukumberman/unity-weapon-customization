@@ -10,6 +10,13 @@ public class WindowView : MonoBehaviour
     private const string suffixKey1 = "Default";
     private const string suffixKey2 = "Stock build";
 
+    private static readonly FullScreenMode[] ScreenModes = new FullScreenMode[]
+    {
+        FullScreenMode.ExclusiveFullScreen,
+        FullScreenMode.FullScreenWindow,
+        FullScreenMode.Windowed,
+    };
+
     [SerializeField]
     private TarkovBehaviour _controller;
 
@@ -63,6 +70,13 @@ public class WindowView : MonoBehaviour
     private string[] _fontNames;
 
     private int _currentLanguageIndex = 0;
+
+    private int _currentScreenModeIndex = 0;
+    private string[] _screenModeNames = null;
+
+    private Resolution[] _availableScreenResolutions = null;
+    private int _currentScreenResolutionIndex = 0;
+    private string[] _screenResolutionNames = null;
 
     private KeyValuePair<string, string>[] _languages = null;
     private string[] _languageNames = null;
@@ -169,6 +183,7 @@ public class WindowView : MonoBehaviour
 
         SetupFont();
         SetupLanguage();
+        SetupScreen();
         UpdateDisplayLanguage();
 
         SetupModClasses();
@@ -364,6 +379,56 @@ public class WindowView : MonoBehaviour
 
             _controller.Settings.PreferredLanguage = _languageNames[_currentLanguageIndex];
             _controller.SaveSettings();
+        }
+
+        ImGui.Text(_languageModel.ScreenMode);
+
+        var screenModeChanged = ImGui.Combo(
+            "##screenMode",
+            ref _currentScreenModeIndex,
+            _screenModeNames,
+            _screenModeNames.Length
+        );
+
+        if (screenModeChanged)
+        {
+            var screenMode = ScreenModes[_currentScreenModeIndex];
+
+            _controller.Settings.ScreenMode = screenMode;
+            _controller.SaveSettings();
+
+            Screen.fullScreenMode = screenMode;
+        }
+
+        ImGui.Text(_languageModel.ScreenResolution);
+
+        var screenResolutionChanged = ImGui.Combo(
+            "##screenResolution",
+            ref _currentScreenResolutionIndex,
+            _screenResolutionNames,
+            _screenResolutionNames.Length
+        );
+
+        if (screenResolutionChanged)
+        {
+            var resolution = _availableScreenResolutions[_currentScreenResolutionIndex];
+
+            _controller.Settings.ScreenResolution.x = resolution.width;
+            _controller.Settings.ScreenResolution.y = resolution.height;
+            _controller.SaveSettings();
+
+            Screen.SetResolution(
+                resolution.width,
+                resolution.height,
+                _controller.Settings.ScreenMode
+            );
+        }
+
+        if (ImGui.Checkbox(_languageModel.VSync, ref _controller.Settings.VSync))
+        {
+            _controller.SaveSettings();
+
+            QualitySettings.vSyncCount = _controller.Settings.VSync ? 1 : 0;
         }
     }
 
@@ -997,6 +1062,41 @@ public class WindowView : MonoBehaviour
         }
     }
 
+    private void SetupScreen()
+    {
+        _availableScreenResolutions = Screen.resolutions.Reverse().ToArray();
+
+        var savedScreenResolution = _controller.Settings.ScreenResolution;
+
+        _currentScreenResolutionIndex = Array.FindIndex(
+            _availableScreenResolutions,
+            x => x.width == savedScreenResolution.x && x.height == savedScreenResolution.y
+        );
+
+        if (_currentScreenResolutionIndex == -1)
+        {
+            _currentScreenResolutionIndex = 0;
+        }
+
+        _screenResolutionNames = _availableScreenResolutions
+            .Select(x => string.Format("{0} x {1}", x.width, x.height))
+            .ToArray();
+
+        _currentScreenModeIndex = Array.IndexOf(ScreenModes, _controller.Settings.ScreenMode);
+
+        if (_currentScreenModeIndex == -1)
+        {
+            _currentScreenModeIndex = 0;
+        }
+
+        var screenMode = ScreenModes[_currentScreenModeIndex];
+        var screenResolution = _availableScreenResolutions[_currentScreenResolutionIndex];
+
+        Screen.SetResolution(screenResolution.width, screenResolution.height, screenMode);
+
+        QualitySettings.vSyncCount = _controller.Settings.VSync ? 1 : 0;
+    }
+
     private void UpdateDisplayLanguage()
     {
         var languageKey = _languages[_currentLanguageIndex].Key;
@@ -1009,6 +1109,12 @@ public class WindowView : MonoBehaviour
         _languageModel.InterfaceLanguage = GetLocalizedText("Interface language:");
         _languageModel.AllWeapons = GetLocalizedText("All weapons");
         _languageModel.WeaponPresets = GetLocalizedText("WEAPON BUILDS");
+
+        _languageModel.ScreenResolution = GetLocalizedText("Screen resolution:");
+        _languageModel.VSync = GetLocalizedText("VSync");
+        _languageModel.ScreenMode = GetLocalizedText("Fullscreen mode:");
+
+        _screenModeNames = ScreenModes.Select(x => GetLocalizedText(x.ToString())).ToArray();
 
         UpdateSlotsLanguage();
 
@@ -1219,6 +1325,10 @@ public class WindowViewLanguageModel
     public string GearParts;
 
     public string InterfaceLanguage;
+    public string ScreenResolution;
+    public string VSync;
+    public string ScreenMode;
+
     public string AllWeapons;
     public string WeaponPresets;
 

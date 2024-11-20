@@ -784,7 +784,7 @@ public class WindowView : MonoBehaviour
         ImGui.BeginChild(
             $"##Scroll-{slot.Id}",
             new Vector2(0f, height),
-            ImGuiChildFlags.ResizeX,
+            ImGuiChildFlags.None,
             ImGuiWindowFlags.HorizontalScrollbar | ImGuiWindowFlags.NoSavedSettings
         );
 

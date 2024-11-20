@@ -60,7 +60,6 @@ public class WeaponIconGenerator : MonoBehaviour
 
             if (existingSprite != null)
             {
-                Debug.Log("from cache");
                 AssignSpriteToImage(existingSprite);
                 return;
             }

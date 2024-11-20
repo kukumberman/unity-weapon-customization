@@ -243,8 +243,6 @@ public class TarkovBehaviour : MonoBehaviour
 
         var hash = _hashService.ComputeHash(_myWeapon);
 
-        Debug.LogError(hash);
-
         var gridSize = _sizeService.CalculateSize(_myWeapon);
 
         var stopwatch = new System.Diagnostics.Stopwatch();

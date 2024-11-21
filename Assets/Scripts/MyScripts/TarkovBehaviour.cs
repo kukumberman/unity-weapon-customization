@@ -451,6 +451,15 @@ public class TarkovBehaviour : MonoBehaviour
             Items = new List<MyWeaponPart>(weapon.Items),
         };
 
+        // todo: temporary solution for preset "5ddbbeac582ed30a6134e577"
+        for (int i = _myWeapon.Items.Count - 1; i >= 0; i--)
+        {
+            if (_myWeapon.Items[i].SlotName == "cartridges")
+            {
+                _myWeapon.Items.RemoveAt(i);
+            }
+        }
+
         if (_spawnWeapon)
         {
             SpawnWeapon(_myWeapon);

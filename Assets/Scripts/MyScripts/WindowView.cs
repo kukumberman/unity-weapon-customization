@@ -7,6 +7,12 @@ using UnityEngine;
 
 public class WindowView : MonoBehaviour
 {
+    private const string TextHelpMarkerDemoWindow =
+        "This window is not a part of app, used just for debugging purposes.";
+    private const string TextHelpMarkerAdvancedStats = "Press Ctrl+G to change display mode.";
+    private const string TextHelpMarkerBundleCache =
+        "When enabled - provides faster load time for same objects, but consumes more RAM in long-time perspective.";
+
     private const string suffixKey1 = "Default";
     private const string suffixKey2 = "Stock build";
 
@@ -263,6 +269,9 @@ public class WindowView : MonoBehaviour
 
             ImGui.Checkbox("Show demo window", ref _showDemoWindow);
 
+            ImGui.SameLine();
+            HelpMarker(TextHelpMarkerDemoWindow);
+
             if (!_controller.IsLoaded)
             {
                 ImGui.End();
@@ -384,6 +393,9 @@ public class WindowView : MonoBehaviour
             _graphy.SetActive(_controller.Settings.DisplayAdvancedStats);
         }
 
+        ImGui.SameLine();
+        HelpMarker(TextHelpMarkerAdvancedStats);
+
         if (
             ImGui.Checkbox(
                 "Keep bundle cache in memory",
@@ -394,18 +406,8 @@ public class WindowView : MonoBehaviour
             _controller.SaveSettings();
         }
 
-        if (ImGui.IsItemHovered())
-        {
-            var str =
-                "When enabled - provides faster load time for objects, but consumes more RAM in long-time perspective";
-            var textSize = ImGui.CalcTextSize(str);
-
-            ImGui.BeginTooltip();
-            ImGui.PushTextWrapPos(textSize.x * 0.5f);
-            ImGui.Text(str);
-            ImGui.PopTextWrapPos();
-            ImGui.EndTooltip();
-        }
+        ImGui.SameLine();
+        HelpMarker(TextHelpMarkerBundleCache);
 
         ImGui.Text("Fonts");
 
@@ -489,6 +491,20 @@ public class WindowView : MonoBehaviour
             _controller.SaveSettings();
 
             QualitySettings.vSyncCount = _controller.Settings.VSync ? 1 : 0;
+        }
+    }
+
+    private static void HelpMarker(string description)
+    {
+        ImGui.TextDisabled("(?)");
+
+        if (ImGui.IsItemHovered())
+        {
+            ImGui.BeginTooltip();
+            ImGui.PushTextWrapPos(ImGui.GetFontSize() * 25f);
+            ImGui.Text(description);
+            ImGui.PopTextWrapPos();
+            ImGui.EndTooltip();
         }
     }
 

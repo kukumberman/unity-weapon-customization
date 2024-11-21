@@ -47,6 +47,10 @@ namespace EFT.UI.WeaponModding
         {
             Init();
 
+            this.float_0 = 0f;
+            this.float_1 = 0f;
+            this.Rotator.localRotation = Quaternion.Euler(this.float_1, this.float_0, 0f);
+
             itemGameObject.transform.ResetTransform();
             if (this.transform_2 == null)
             {

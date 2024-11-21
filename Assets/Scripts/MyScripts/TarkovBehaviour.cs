@@ -835,6 +835,7 @@ public sealed class GeneralSettings
     public Vector2Int ScreenResolution;
     public FullScreenMode ScreenMode;
     public bool VSync;
+    public bool DisplayAdvancedStats;
 }
 
 public class SerializedItem

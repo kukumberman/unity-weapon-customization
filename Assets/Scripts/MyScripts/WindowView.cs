@@ -21,6 +21,9 @@ public class WindowView : MonoBehaviour
     private TarkovBehaviour _controller;
 
     [SerializeField]
+    private GameObject _graphy;
+
+    [SerializeField]
     private RectTransform _ellipseTransform;
 
     [SerializeField]
@@ -374,6 +377,13 @@ public class WindowView : MonoBehaviour
 
     private void DrawSettings()
     {
+        if (ImGui.Checkbox("Display advanced stats", ref _controller.Settings.DisplayAdvancedStats))
+        {
+            _controller.SaveSettings();
+
+            _graphy.SetActive(_controller.Settings.DisplayAdvancedStats);
+        }
+
         if (
             ImGui.Checkbox(
                 "Keep bundle cache in memory",
@@ -1147,6 +1157,8 @@ public class WindowView : MonoBehaviour
         Screen.SetResolution(screenResolution.width, screenResolution.height, screenMode);
 
         QualitySettings.vSyncCount = _controller.Settings.VSync ? 1 : 0;
+
+        _graphy.SetActive(_controller.Settings.DisplayAdvancedStats);
     }
 
     private void UpdateDisplayLanguage()

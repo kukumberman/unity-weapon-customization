@@ -6,11 +6,21 @@ using UnityEngine.UI;
 
 public class WeaponIconGenerator : MonoBehaviour
 {
+    private static readonly Color BackgroundDefaultColor = new Color32(0, 0, 0, 77);
+
+    private static readonly Color BackgroundConflictingColor = new Color32(83, 0, 0, 63);
+
     [SerializeField]
     private Camera _camera;
 
     [SerializeField]
-    private Image _imgContainer;
+    private RectTransform _cellContainer;
+
+    [SerializeField]
+    private RectTransform _itemContainer;
+
+    [SerializeField]
+    private Image _colorPanel;
 
     [SerializeField]
     private Image _imgIcon;
@@ -47,12 +57,12 @@ public class WeaponIconGenerator : MonoBehaviour
 
     public void HideIcon()
     {
-        _imgContainer.gameObject.SetActive(false);
+        _cellContainer.gameObject.SetActive(false);
     }
 
-    public void ApplyIcon(GameObject model, Vector2Int gridSize, string hash)
+    public void ApplyIcon(GameObject model, Vector2Int gridSize, string hash, bool red)
     {
-        _imgContainer.gameObject.SetActive(true);
+        _cellContainer.gameObject.SetActive(true);
 
         if (_useCache)
         {
@@ -60,7 +70,7 @@ public class WeaponIconGenerator : MonoBehaviour
 
             if (existingSprite != null)
             {
-                AssignSpriteToImage(existingSprite);
+                AssignSpriteToImage(existingSprite, red);
                 return;
             }
         }
@@ -73,7 +83,7 @@ public class WeaponIconGenerator : MonoBehaviour
 
         Destroy(modelClone);
 
-        AssignSpriteToImage(sprite);
+        AssignSpriteToImage(sprite, red);
 
         sprite.texture.name = hash;
         sprite.name = hash;
@@ -148,9 +158,13 @@ public class WeaponIconGenerator : MonoBehaviour
         return Path.Combine(_cacheDirectory, filename);
     }
 
-    private void AssignSpriteToImage(Sprite sprite)
+    private void AssignSpriteToImage(Sprite sprite, bool red)
     {
-        _imgContainer.rectTransform.sizeDelta = sprite.rect.size;
+        _cellContainer.sizeDelta = sprite.rect.size;
+        _itemContainer.sizeDelta = sprite.rect.size;
+
+        _colorPanel.color = red ? BackgroundConflictingColor : BackgroundDefaultColor;
+        _imgIcon.color = red ? Color.red : Color.white;
 
         _imgIcon.sprite = sprite;
         _imgIcon.SetNativeSize();

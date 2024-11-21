@@ -25,6 +25,56 @@ public sealed class WeaponHashService
         return hash.ToString();
     }
 
+    public bool WeaponHasMissingVitalParts(MyWeapon weapon)
+    {
+        var missingSlots = GetListOfMissingVitalParts(weapon);
+
+        return missingSlots.Count > 0;
+    }
+
+    private List<string> GetListOfMissingVitalParts(MyWeapon weapon)
+    {
+        var missingSlots = new List<string>();
+
+        var dict = weapon.BuildDict();
+        var dict2 = weapon.BuildDictOfDynamicChildrens();
+        var dict3 = BuildSlotDict(weapon);
+
+        var queue = new Queue<string>();
+
+        queue.Enqueue(weapon.Items[0].Id);
+
+        while (queue.TryDequeue(out var id))
+        {
+            var part = dict[id];
+            var staticItem = _weaponRepository.GetItemById(part.StaticId);
+
+            Debug.Assert(staticItem != null);
+            Debug.Assert(staticItem._props.Slots != null);
+
+            var slots = staticItem._props.Slots;
+
+            var hashSet = dict3[id];
+
+            foreach (var slot in slots)
+            {
+                if (slot._required && !hashSet.Contains(slot._name))
+                {
+                    missingSlots.Add(slot._name);
+                }
+            }
+
+            var children = dict2[id];
+
+            foreach (var childrenId in children)
+            {
+                queue.Enqueue(childrenId);
+            }
+        }
+
+        return missingSlots;
+    }
+
     private List<string> GetSortedFlatList(MyWeapon weapon)
     {
         EnsureWeaponRootIsFirst(weapon);
@@ -123,5 +173,36 @@ public sealed class WeaponHashService
     private static bool IsRoot(MyWeaponPart part)
     {
         return string.IsNullOrEmpty(part.ParentId);
+    }
+
+    private static Dictionary<string, HashSet<string>> BuildSlotDict(MyWeapon weapon)
+    {
+        var dict = new Dictionary<string, HashSet<string>>();
+
+        var length = weapon.Items.Count;
+
+        for (var i = 0; i < length; i++)
+        {
+            var item = weapon.Items[i];
+
+            dict.Add(item.Id, new HashSet<string>());
+        }
+
+        for (int i = 0; i < length; i++)
+        {
+            var item = weapon.Items[i];
+
+            if (item.ParentId == null)
+            {
+                continue;
+            }
+
+            if (dict.TryGetValue(item.ParentId, out var hashSet))
+            {
+                hashSet.Add(item.SlotName);
+            }
+        }
+
+        return dict;
     }
 }

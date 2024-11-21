@@ -70,7 +70,6 @@ public class TarkovBehaviour : MonoBehaviour
     private MyWeapon _myWeapon;
 
     public MyWeaponRepository WeaponRepository => _weaponRepository;
-    public WeaponHashService HashService => _hashService;
     public GeneralSettings Settings { get; private set; }
     public ILocalizationProvider LocalizationProvider { get; private set; }
     public bool IsLoaded { get; private set; }
@@ -242,13 +241,14 @@ public class TarkovBehaviour : MonoBehaviour
         }
 
         var hash = _hashService.ComputeHash(_myWeapon);
+        var isMissingVitalParts = _hashService.WeaponHasMissingVitalParts(_myWeapon);
 
         var gridSize = _sizeService.CalculateSize(_myWeapon);
 
         var stopwatch = new System.Diagnostics.Stopwatch();
         stopwatch.Start();
 
-        _iconGenerator.ApplyIcon(rootInstance, gridSize, hash);
+        _iconGenerator.ApplyIcon(rootInstance, gridSize, hash, isMissingVitalParts);
 
         stopwatch.Stop();
 

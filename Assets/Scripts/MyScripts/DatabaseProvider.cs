@@ -38,12 +38,20 @@ public sealed class JetDatabaseProvider : IDatabaseProvider
 
     public IReadOnlyList<SerializedPreset> GetPresets()
     {
-        throw new System.NotImplementedException();
+        var path = Path.Combine(_config.DatabaseDirectory, "cacheBase", "globals.json");
+
+        var json = File.ReadAllText(path);
+
+        var obj = JsonConvert.DeserializeObject<JObject>(json);
+
+        var dict = obj["data"]["ItemPresets"].ToObject<Dictionary<string, SerializedPreset>>();
+
+        return dict.Values.ToArray();
     }
 
     public ILocalizationProvider GetLocalizationProvider()
     {
-        throw new System.NotImplementedException();
+        return new JetLocalizationProvider(_config);
     }
 }
 

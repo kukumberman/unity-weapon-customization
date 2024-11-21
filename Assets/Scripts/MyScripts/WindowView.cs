@@ -426,22 +426,7 @@ public class WindowView : MonoBehaviour
             SelectFont();
         }
 
-        ImGui.Text(_languageModel.InterfaceLanguage);
-
-        var languageChanged = ImGui.Combo(
-            "##language",
-            ref _currentLanguageIndex,
-            _languageNames,
-            _languageNames.Length
-        );
-
-        if (languageChanged)
-        {
-            UpdateDisplayLanguage();
-
-            _controller.Settings.PreferredLanguage = _languageNames[_currentLanguageIndex];
-            _controller.SaveSettings();
-        }
+        LanguageCombo();
 
         ImGui.Text(_languageModel.ScreenMode);
 
@@ -491,6 +476,31 @@ public class WindowView : MonoBehaviour
             _controller.SaveSettings();
 
             QualitySettings.vSyncCount = _controller.Settings.VSync ? 1 : 0;
+        }
+    }
+
+    private void LanguageCombo()
+    {
+        if (_languageNames.Length == 0)
+        {
+            return;
+        }
+
+        ImGui.Text(_languageModel.InterfaceLanguage);
+
+        var languageChanged = ImGui.Combo(
+            "##language",
+            ref _currentLanguageIndex,
+            _languageNames,
+            _languageNames.Length
+        );
+
+        if (languageChanged)
+        {
+            UpdateDisplayLanguage();
+
+            _controller.Settings.PreferredLanguage = _languageNames[_currentLanguageIndex];
+            _controller.SaveSettings();
         }
     }
 
@@ -1179,7 +1189,9 @@ public class WindowView : MonoBehaviour
 
     private void UpdateDisplayLanguage()
     {
-        var languageKey = _languages[_currentLanguageIndex].Key;
+        var validIndex = _currentLanguageIndex >= 0 && _currentLanguageIndex < _languages.Length;
+
+        var languageKey = validIndex ? _languages[_currentLanguageIndex].Key : "none";
         _currentLanguageDict = _controller.LocalizationProvider.GetGlobals(languageKey);
 
         _languageModel.WeaponModding = GetLocalizedText("WEAPON MODDING");

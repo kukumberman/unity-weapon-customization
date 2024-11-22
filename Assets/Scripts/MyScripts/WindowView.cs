@@ -18,6 +18,9 @@ public class WindowView : MonoBehaviour
     private static readonly string HelpMarkerWeaponModding =
         "Press 1/2/3 to toggle checkboxes.\nRight-click on window to change position.";
 
+    private static readonly string TextFormatPopupModalConfirm =
+        "After removing [{0}], the associated [{1}] accessories will be removed at the same time, are you sure to remove them?";
+
     private const string suffixKey1 = "Default";
     private const string suffixKey2 = "Stock build";
 
@@ -107,6 +110,8 @@ public class WindowView : MonoBehaviour
 
     private WeaponIconGenerator _weaponIconGenerator;
 
+    private ModalPopup _modalPopup = new ModalPopup { Name = "Warning" };
+
     private void Awake()
     {
         _canvas = _ellipseTransform.GetComponentInParent<Canvas>();
@@ -137,6 +142,10 @@ public class WindowView : MonoBehaviour
 
     private void Start()
     {
+        ImGui.StyleColorsDark();
+        var style = ImGui.GetStyle();
+        style.Colors[(int)ImGuiCol.ModalWindowDimBg] = (Color)new Color32(0, 0, 0, 222);
+
         if (_controller.IsLoaded && !_isCreated)
         {
             Controller_OnDataLoaded();
@@ -272,6 +281,8 @@ public class WindowView : MonoBehaviour
 
         DrawWeaponSlots();
 
+        _modalPopup.Render();
+
         UpdateOutlineIfNeeded();
 
         RunDelayedActions();
@@ -325,8 +336,6 @@ public class WindowView : MonoBehaviour
                         _controller.ClearWeaponAndCache();
                     });
                 }
-
-                DrawModdingWindow();
             }
 
             ImGui.Dummy(new Vector2(0, 20));
@@ -337,6 +346,11 @@ public class WindowView : MonoBehaviour
             }
 
             ImGui.End();
+        }
+
+        if (_myWeapon != null)
+        {
+            DrawModdingWindow();
         }
     }
 
@@ -869,11 +883,7 @@ public class WindowView : MonoBehaviour
 
                 if (ImGui.Button($"None##{slot.Id}"))
                 {
-                    ExecuteInNextFrame(() =>
-                    {
-                        _controller.RemoveModuleFromSlot(slot);
-                        _controller.UpdateIcon();
-                    });
+                    SlotOnRemoveButtonClicked(slot);
                 }
             }
 
@@ -1512,6 +1522,42 @@ public class WindowView : MonoBehaviour
         }
 
         return GetUndefinedStr(presetId);
+    }
+
+    private SlotView _currentSlot = null;
+
+    private void SlotOnRemoveButtonClicked(SlotView slot)
+    {
+        var part = _myWeapon.Items.Find(x =>
+            x.SlotName == slot.SlotName && x.ParentId == slot.ParentId
+        );
+
+        _currentSlot = slot;
+
+        var childrenModules = _controller.GetChildrensOf(part.Id, true);
+
+        if (childrenModules.Count == 0)
+        {
+            ExecuteInNextFrame(RemoveModuleFromSlot);
+            return;
+        }
+
+        var shortName = GetLocalizedText(string.Format("{0} Name", part.StaticId));
+
+        _modalPopup.Text = string.Format(
+            TextFormatPopupModalConfirm,
+            shortName,
+            childrenModules.Count
+        );
+        _modalPopup.IsActive = true;
+        _modalPopup.ConfirmAction = () => ExecuteInNextFrame(RemoveModuleFromSlot);
+    }
+
+    private void RemoveModuleFromSlot()
+    {
+        _controller.RemoveModuleFromSlot(_currentSlot);
+        _controller.UpdateIcon();
+        _currentSlot = null;
     }
 }
 

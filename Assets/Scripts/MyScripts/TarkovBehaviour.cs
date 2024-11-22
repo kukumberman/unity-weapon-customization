@@ -701,6 +701,42 @@ public class TarkovBehaviour : MonoBehaviour
         var hash = hashSet.ElementAt(0);
         Debug.Log(hash);
     }
+
+    public IReadOnlyList<string> GetChildrensOf(string weaponPartId, bool nested)
+    {
+        var dictOfChildrens = _myWeapon.BuildDictOfDynamicChildrens();
+
+        if (!dictOfChildrens.ContainsKey(weaponPartId))
+        {
+            throw new Exception();
+        }
+
+        var output = new List<string>();
+
+        if (!nested)
+        {
+            var list = dictOfChildrens[weaponPartId];
+            output.AddRange(list);
+        }
+        else
+        {
+            var queue = new Queue<string>();
+            queue.Enqueue(weaponPartId);
+
+            while (queue.TryDequeue(out var id))
+            {
+                var list = dictOfChildrens[id];
+                output.AddRange(list);
+
+                foreach (var childId in list)
+                {
+                    queue.Enqueue(childId);
+                }
+            }
+        }
+
+        return output;
+    }
 }
 
 public class SlotJson

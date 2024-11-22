@@ -883,7 +883,7 @@ public class WindowView : MonoBehaviour
 
                 if (ImGui.Button($"None##{slot.Id}"))
                 {
-                    SlotOnRemoveButtonClicked(slot);
+                    ExecuteInNextFrame(() => SlotOnRemoveButtonClicked(slot));
                 }
             }
 
@@ -972,11 +972,7 @@ public class WindowView : MonoBehaviour
 
             if (ImGui.Button($"{module.DisplayName}##{moduleId}"))
             {
-                ExecuteInNextFrame(() =>
-                {
-                    _controller.AttachModuleToSlot(slot, moduleId);
-                    _controller.UpdateIcon();
-                });
+                ExecuteInNextFrame(() => SlotCollectionOnModuleButtonClicked(slot, moduleId));
             }
 
             if (isSelected)
@@ -1525,6 +1521,7 @@ public class WindowView : MonoBehaviour
     }
 
     private SlotView _currentSlot = null;
+    private string _tempModuleId = null;
 
     private void SlotOnRemoveButtonClicked(SlotView slot)
     {
@@ -1538,7 +1535,7 @@ public class WindowView : MonoBehaviour
 
         if (childrenModules.Count == 0)
         {
-            ExecuteInNextFrame(RemoveModuleFromSlot);
+            RemoveModuleFromSlot();
             return;
         }
 
@@ -1550,7 +1547,7 @@ public class WindowView : MonoBehaviour
             childrenModules.Count
         );
         _modalPopup.IsActive = true;
-        _modalPopup.ConfirmAction = () => ExecuteInNextFrame(RemoveModuleFromSlot);
+        _modalPopup.ConfirmAction = RemoveModuleFromSlot;
     }
 
     private void RemoveModuleFromSlot()
@@ -1558,6 +1555,48 @@ public class WindowView : MonoBehaviour
         _controller.RemoveModuleFromSlot(_currentSlot);
         _controller.UpdateIcon();
         _currentSlot = null;
+    }
+
+    private void SlotCollectionOnModuleButtonClicked(SlotView slot, string moduleId)
+    {
+        _currentSlot = slot;
+        _tempModuleId = moduleId;
+
+        var part = _myWeapon.Items.Find(x =>
+            x.SlotName == slot.SlotName && x.ParentId == slot.ParentId
+        );
+
+        if (part == null)
+        {
+            ReplaceOrAttachModuleToSlot();
+            return;
+        }
+
+        var childrenModules = _controller.GetChildrensOf(part.Id, true);
+
+        if (childrenModules.Count == 0)
+        {
+            ReplaceOrAttachModuleToSlot();
+            return;
+        }
+
+        var shortName = GetLocalizedText(string.Format("{0} Name", part.StaticId));
+
+        _modalPopup.Text = string.Format(
+            TextFormatPopupModalConfirm,
+            shortName,
+            childrenModules.Count
+        );
+        _modalPopup.IsActive = true;
+        _modalPopup.ConfirmAction = ReplaceOrAttachModuleToSlot;
+    }
+
+    private void ReplaceOrAttachModuleToSlot()
+    {
+        _controller.AttachModuleToSlot(_currentSlot, _tempModuleId);
+        _controller.UpdateIcon();
+        _currentSlot = null;
+        _tempModuleId = null;
     }
 }
 

@@ -12,6 +12,9 @@ public class WindowView : MonoBehaviour
     private const string TextHelpMarkerAdvancedStats = "Press Ctrl+G to change display mode.";
     private const string TextHelpMarkerBundleCache =
         "When enabled - provides faster load time for same objects, but consumes more RAM in long-time perspective.";
+    private static readonly string HelpMarkerFonts =
+        "You can add custom TTF font (it will have default size). Open directory with config file and then navigate to folder with fonts.";
+
     private static readonly string HelpMarkerWeaponModding =
         "Press 1/2/3 to toggle checkboxes.\nRight-click on window to change position.";
 
@@ -394,6 +397,8 @@ public class WindowView : MonoBehaviour
         HelpMarker(TextHelpMarkerBundleCache);
 
         ImGui.Text("Fonts");
+        ImGui.SameLine();
+        HelpMarker(HelpMarkerFonts);
 
         var fontChanged = ImGui.Combo(
             "##font",

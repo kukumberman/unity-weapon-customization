@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 
@@ -13,7 +14,7 @@ public sealed class MyWeaponRepository
     private Dictionary<string, List<string>> _weaponTypeToWeaponPresets;
     private Dictionary<string, SerializedPreset> _weaponPresetsById;
 
-    public string[] WeaponTypes { get; private set; }
+    public string[] WeaponTypes { get; private set; } = Array.Empty<string>();
     public int WeaponCount { get; private set; }
     public int WeaponPresetCount { get; private set; }
 
@@ -73,9 +74,14 @@ public sealed class MyWeaponRepository
         );
     }
 
-    public List<string> GetWeaponList(string weaponType)
+    public IReadOnlyList<string> GetWeaponList(string weaponType)
     {
-        return _weaponTypeToWeaponIds[weaponType];
+        if (_weaponTypeToWeaponIds.TryGetValue(weaponType, out var list))
+        {
+            return list;
+        }
+
+        return Array.Empty<string>();
     }
 
     public List<string> GetWeaponPresetList(string weaponType)
@@ -85,7 +91,7 @@ public sealed class MyWeaponRepository
 
     public SerializedPreset GetWeaponPresetById(string id)
     {
-        if (_weaponPresetsById.TryGetValue(id, out var preset))
+        if (_weaponPresetsById != null && _weaponPresetsById.TryGetValue(id, out var preset))
         {
             return preset;
         }

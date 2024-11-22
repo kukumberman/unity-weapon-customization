@@ -4,9 +4,11 @@ using System.IO;
 using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using UnityEngine;
 
 public interface ILocalizationProvider
 {
+    void ReadSync();
     KeyValuePair<string, string>[] GetLanguages();
     IReadOnlyDictionary<string, string> GetGlobals(string languageKey);
 }
@@ -17,50 +19,76 @@ public class JetLocalizationProvider : ILocalizationProvider
 
     private KeyValuePair<string, string>[] _languages = null;
 
-    private Dictionary<string, Dictionary<string, string>> _globals = new();
+    private IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> _globals = null;
 
     public JetLocalizationProvider(GameConfig config)
     {
         _config = config;
     }
 
-    public KeyValuePair<string, string>[] GetLanguages()
+    public void ReadSync()
     {
-        if (_languages == null)
+        try
         {
-            var list = new List<KeyValuePair<string, string>>();
-
-            var path = Path.Combine(_config.DatabaseDirectory, "locales");
-            var folders = Directory.GetDirectories(path);
-
-            foreach (var folder in folders)
-            {
-                var key = Path.GetFileName(folder);
-                var filePath = Path.Combine(folder, key + ".json");
-                var json = File.ReadAllText(filePath);
-                var obj = JsonConvert.DeserializeObject<JObject>(json);
-
-                var langShortName = obj["ShortName"].ToString();
-                var langName = obj["Name"].ToString();
-
-                var pair = new KeyValuePair<string, string>(langShortName, langName);
-                list.Add(pair);
-            }
-
-            _languages = list.ToArray();
+            _languages = ReadLanguages(_config.DatabaseDirectory);
+        }
+        catch
+        {
+            _languages = LocalizationProviderCommonLogic.EmptyLanguages;
         }
 
+        _globals = LocalizationProviderCommonLogic.ReadAllGlobals(
+            _config.DatabaseDirectory,
+            _languages,
+            ReadGlobalsPerLanguage
+        );
+    }
+
+    public KeyValuePair<string, string>[] GetLanguages()
+    {
         return _languages;
     }
 
     public IReadOnlyDictionary<string, string> GetGlobals(string languageKey)
     {
-        if (_globals.TryGetValue(languageKey, out var dict))
+        if (_globals != null && _globals.TryGetValue(languageKey, out var dict))
         {
             return dict;
         }
 
-        var path = Path.Combine(_config.DatabaseDirectory, "locales", languageKey);
+        return LocalizationProviderCommonLogic.EmptyDict;
+    }
+
+    private static KeyValuePair<string, string>[] ReadLanguages(string databaseDirectory)
+    {
+        var list = new List<KeyValuePair<string, string>>();
+
+        var path = Path.Combine(databaseDirectory, "locales");
+        var folders = Directory.GetDirectories(path);
+
+        foreach (var folder in folders)
+        {
+            var key = Path.GetFileName(folder);
+            var filePath = Path.Combine(folder, key + ".json");
+            var json = File.ReadAllText(filePath);
+            var obj = JsonConvert.DeserializeObject<JObject>(json);
+
+            var langShortName = obj["ShortName"].ToString();
+            var langName = obj["Name"].ToString();
+
+            var pair = new KeyValuePair<string, string>(langShortName, langName);
+            list.Add(pair);
+        }
+
+        return list.ToArray();
+    }
+
+    private static IReadOnlyDictionary<string, string> ReadGlobalsPerLanguage(
+        string databaseDirectory,
+        string languageKey
+    )
+    {
+        var path = Path.Combine(databaseDirectory, "locales", languageKey);
 
         var interfaceDict = GetInterfaceDict(path);
         var presetDict = GetPresetDict(path);
@@ -74,8 +102,6 @@ public class JetLocalizationProvider : ILocalizationProvider
         MergeDicts(interfaceDict, targetDict);
         MergeDicts(presetDict, targetDict);
         MergeDicts(templatesDict, targetDict);
-
-        _globals.Add(languageKey, targetDict);
 
         return targetDict;
     }
@@ -151,38 +177,64 @@ public class SptLocalizationProvider : ILocalizationProvider
 
     private KeyValuePair<string, string>[] _languages = null;
 
-    private Dictionary<string, Dictionary<string, string>> _globals = new();
+    private IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> _globals = null;
 
     public SptLocalizationProvider(GameConfig config)
     {
         _config = config;
     }
 
-    public KeyValuePair<string, string>[] GetLanguages()
+    public void ReadSync()
     {
-        if (_languages == null)
+        try
         {
-            var path = Path.Combine(_config.DatabaseDirectory, "locales", "languages.json");
-            var json = File.ReadAllText(path);
-
-            var dict = JsonConvert.DeserializeObject<Dictionary<string, string>>(json);
-
-            _languages = dict.ToArray();
+            _languages = ReadLanguages(_config.DatabaseDirectory);
+        }
+        catch
+        {
+            _languages = LocalizationProviderCommonLogic.EmptyLanguages;
         }
 
+        _globals = LocalizationProviderCommonLogic.ReadAllGlobals(
+            _config.DatabaseDirectory,
+            _languages,
+            ReadGlobalsPerLanguage
+        );
+    }
+
+    public KeyValuePair<string, string>[] GetLanguages()
+    {
         return _languages;
     }
 
     public IReadOnlyDictionary<string, string> GetGlobals(string languageKey)
     {
-        if (_globals.TryGetValue(languageKey, out var dict))
+        if (_globals != null && _globals.TryGetValue(languageKey, out var dict))
         {
             return dict;
         }
 
+        return LocalizationProviderCommonLogic.EmptyDict;
+    }
+
+    private static KeyValuePair<string, string>[] ReadLanguages(string databaseDirectory)
+    {
+        var path = Path.Combine(databaseDirectory, "locales", "languages.json");
+        var json = File.ReadAllText(path);
+
+        var dict = JsonConvert.DeserializeObject<Dictionary<string, string>>(json);
+
+        return dict.ToArray();
+    }
+
+    private static IReadOnlyDictionary<string, string> ReadGlobalsPerLanguage(
+        string databaseDirectory,
+        string languageKey
+    )
+    {
         var keyJson = languageKey + ".json";
 
-        var path = Path.Combine(_config.DatabaseDirectory, "locales", "global", keyJson);
+        var path = Path.Combine(databaseDirectory, "locales", "global", keyJson);
 
         var json = File.ReadAllText(path);
 
@@ -192,8 +244,40 @@ public class SptLocalizationProvider : ILocalizationProvider
 
         var targetDict = new Dictionary<string, string>(newDict, comparer);
 
-        _globals.Add(languageKey, targetDict);
-
         return targetDict;
+    }
+}
+
+public static class LocalizationProviderCommonLogic
+{
+    public static readonly Dictionary<string, string> EmptyDict = new();
+
+    public static readonly KeyValuePair<string, string>[] EmptyLanguages = new KeyValuePair<
+        string,
+        string
+    >[0];
+
+    public static IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> ReadAllGlobals(
+        string databaseDirectory,
+        KeyValuePair<string, string>[] languages,
+        Func<string, string, IReadOnlyDictionary<string, string>> readerFunc
+    )
+    {
+        var globals = new Dictionary<string, IReadOnlyDictionary<string, string>>();
+
+        foreach (var pair in languages)
+        {
+            try
+            {
+                var dict = readerFunc(databaseDirectory, pair.Key);
+                globals.Add(pair.Key, dict);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogException(ex);
+            }
+        }
+
+        return globals;
     }
 }

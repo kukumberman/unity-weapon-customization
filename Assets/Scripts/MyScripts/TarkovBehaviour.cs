@@ -130,7 +130,7 @@ public class TarkovBehaviour : MonoBehaviour
         try
         {
             LoadDatabaseJson();
-            Debug.Log(stopwatch.Elapsed.TotalMilliseconds);
+            Debug.LogFormat("Database loaded in {0:F0} ms", stopwatch.Elapsed.TotalMilliseconds);
         }
         catch (Exception ex)
         {
@@ -139,7 +139,7 @@ public class TarkovBehaviour : MonoBehaviour
 
         stopwatch.Restart();
         Settings = LoadSettings();
-        Debug.Log(stopwatch.Elapsed.TotalMilliseconds);
+        Debug.LogFormat("User settings loaded in {0:F0} ms", stopwatch.Elapsed.TotalMilliseconds);
 
         stopwatch.Stop();
 
@@ -166,6 +166,7 @@ public class TarkovBehaviour : MonoBehaviour
         var provider = GetDatabaseProvider(_gameConfig);
 
         LocalizationProvider = provider.GetLocalizationProvider();
+        LocalizationProvider.ReadSync();
 
         _weaponRepository = new MyWeaponRepository(provider);
         _weaponRepository.Create();

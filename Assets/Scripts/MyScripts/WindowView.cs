@@ -319,30 +319,10 @@ public class WindowView : MonoBehaviour
                 return;
             }
 
-            DrawSettings();
-
-            ImGui.Dummy(new Vector2(0, 20));
-
-            if (_myWeapon != null && _myWeapon.Items.Count > 0)
+            if (ImGui.CollapsingHeader("Settings"))
             {
-                if (ImGui.Button("Clear weapon"))
-                {
-                    ExecuteInNextFrame(() =>
-                    {
-                        _controller.ClearWeapon();
-                    });
-                }
-
-                if (ImGui.Button("Clear weapon and cache"))
-                {
-                    ExecuteInNextFrame(() =>
-                    {
-                        _controller.ClearWeaponAndCache();
-                    });
-                }
+                DrawSettings();
             }
-
-            ImGui.Dummy(new Vector2(0, 20));
 
             if (_weaponRepository != null)
             {
@@ -521,6 +501,25 @@ public class WindowView : MonoBehaviour
         }
     }
 
+    private void DrawClearButtons()
+    {
+        if (ImGui.Button("Clear weapon"))
+        {
+            ExecuteInNextFrame(() =>
+            {
+                _controller.ClearWeapon();
+            });
+        }
+
+        if (ImGui.Button("Clear weapon and cache"))
+        {
+            ExecuteInNextFrame(() =>
+            {
+                _controller.ClearWeaponAndCache();
+            });
+        }
+    }
+
     private void LanguageCombo()
     {
         if (_languageNames.Length == 0)
@@ -599,6 +598,10 @@ public class WindowView : MonoBehaviour
             DrawModding();
 
             DrawModdingContextWindow();
+
+            ImGui.Separator();
+
+            DrawClearButtons();
 
             ImGui.End();
         }

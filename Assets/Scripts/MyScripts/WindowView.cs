@@ -59,6 +59,8 @@ public class WindowView : MonoBehaviour
 
     private readonly Queue<Action> _actionQueue = new();
 
+    private bool _hideUi = false;
+
     private bool _showDemoWindow = false;
 
     private bool _vitalParts = true;
@@ -148,6 +150,13 @@ public class WindowView : MonoBehaviour
 
     private void Update()
     {
+        if (Input.GetKeyDown(KeyCode.Space) && Input.GetKey(KeyCode.LeftControl))
+        {
+            _hideUi = !_hideUi;
+
+            _canvas.enabled = !_hideUi;
+        }
+
         if (!_controller.IsLoaded)
         {
             return;
@@ -247,6 +256,11 @@ public class WindowView : MonoBehaviour
 
     private void OnLayout(UImGui.UImGui uImGui)
     {
+        if (_hideUi)
+        {
+            return;
+        }
+
         DrawMainWindow();
 
         if (_showDemoWindow)

@@ -12,6 +12,8 @@ public class WindowView : MonoBehaviour
     private const string TextHelpMarkerAdvancedStats = "Press Ctrl+G to change display mode.";
     private const string TextHelpMarkerBundleCache =
         "When enabled - provides faster load time for same objects, but consumes more RAM in long-time perspective.";
+    private static readonly string HelpMarkerWeaponModding =
+        "Press 1/2/3 to toggle checkboxes.\nRight-click on window to change position.";
 
     private const string suffixKey1 = "Default";
     private const string suffixKey2 = "Stock build";
@@ -281,7 +283,6 @@ public class WindowView : MonoBehaviour
             DrawSettings();
 
             ImGui.Dummy(new Vector2(0, 20));
-            ImGui.Text(_languageModel.WeaponModding);
 
             if (_myWeapon != null && _myWeapon.Items.Count > 0)
             {
@@ -301,24 +302,7 @@ public class WindowView : MonoBehaviour
                     });
                 }
 
-                ImGui.Text(_languageModel.CurrentWeaponName);
-                ImGui.Text(_languageModel.CurrentWeaponShortName);
-                ImGui.TextWrapped(_languageModel.CurrentWeaponDescription);
-            }
-
-            if (ImGui.Checkbox(_languageModel.VitalParts, ref _vitalParts))
-            {
-                ToggleModClass(EModClass.Master);
-            }
-
-            if (ImGui.Checkbox(_languageModel.FuncMods, ref _funcMods))
-            {
-                ToggleModClass(EModClass.Functional);
-            }
-
-            if (ImGui.Checkbox(_languageModel.GearParts, ref _gearParts))
-            {
-                ToggleModClass(EModClass.Gear);
+                DrawModdingWindow();
             }
 
             ImGui.Dummy(new Vector2(0, 20));
@@ -501,6 +485,114 @@ public class WindowView : MonoBehaviour
 
             _controller.Settings.PreferredLanguage = _languageNames[_currentLanguageIndex];
             _controller.SaveSettings();
+        }
+    }
+
+    private Vector2[] _pivots = new Vector2[]
+    {
+        new Vector2(0.5f, 0f),
+        new Vector2(0, 0),
+        new Vector2(1, 0),
+        new Vector2(1, 1),
+        new Vector2(0, 1),
+    };
+
+    private string[] _pivotNames = new string[]
+    {
+        "Top-center",
+        "Top-left",
+        "Top-right",
+        "Bottom-right",
+        "Bottom-left",
+    };
+
+    private int _pivotIndex = 0;
+
+    private void DrawModdingWindow()
+    {
+        float padding = 50f;
+
+        var viewport = ImGui.GetMainViewport();
+        var workPos = viewport.WorkPos;
+        var workSize = viewport.WorkSize;
+
+        var pivot = _pivots[_pivotIndex];
+        var position = workPos + workSize * pivot;
+
+        var paddingOffset = new Vector2(
+            Mathf.Lerp(padding, -padding, pivot.x),
+            Mathf.Lerp(padding, -padding, pivot.y)
+        );
+
+        position += paddingOffset;
+
+        var windowFlags =
+            ImGuiWindowFlags.AlwaysAutoResize
+            | ImGuiWindowFlags.NoDecoration
+            | ImGuiWindowFlags.NoSavedSettings
+            | ImGuiWindowFlags.NoFocusOnAppearing
+            | ImGuiWindowFlags.NoMove;
+
+        ImGui.SetNextWindowPos(position, ImGuiCond.Always, pivot);
+
+        if (ImGui.Begin("##overlay", windowFlags))
+        {
+            DrawModding();
+
+            DrawModdingContextWindow();
+
+            ImGui.End();
+        }
+    }
+
+    private void DrawModdingContextWindow()
+    {
+        if (ImGui.BeginPopupContextWindow())
+        {
+            for (int i = 0; i < _pivots.Length; i++)
+            {
+                var label = _pivotNames[i];
+                var selected = _pivotIndex == i;
+
+                if (ImGui.MenuItem(label, null, selected))
+                {
+                    _pivotIndex = i;
+                }
+            }
+
+            ImGui.EndPopup();
+        }
+    }
+
+    private void DrawModding()
+    {
+        ImGui.Text(_languageModel.WeaponModding);
+
+        ImGui.SameLine();
+        HelpMarker(HelpMarkerWeaponModding);
+
+        ImGui.Separator();
+
+        ImGui.Text(_languageModel.CurrentWeaponName);
+
+        //ImGui.Dummy(new Vector2(0, ImGui.GetFontSize() * 0.5f));
+
+        //ImGui.Text(_languageModel.CurrentWeaponShortName);
+        //ImGui.TextWrapped(_languageModel.CurrentWeaponDescription);
+
+        if (ImGui.Checkbox(_languageModel.VitalParts, ref _vitalParts))
+        {
+            ToggleModClass(EModClass.Master);
+        }
+
+        if (ImGui.Checkbox(_languageModel.FuncMods, ref _funcMods))
+        {
+            ToggleModClass(EModClass.Functional);
+        }
+
+        if (ImGui.Checkbox(_languageModel.GearParts, ref _gearParts))
+        {
+            ToggleModClass(EModClass.Gear);
         }
     }
 

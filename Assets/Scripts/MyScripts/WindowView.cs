@@ -268,7 +268,9 @@ public class WindowView : MonoBehaviour
 
     private void DrawMainWindow()
     {
-        if (ImGui.Begin("My Window", ImGuiWindowFlags.MenuBar))
+        var windowFlags = ImGuiWindowFlags.MenuBar | ImGuiWindowFlags.NoNav;
+
+        if (ImGui.Begin("My Window", windowFlags))
         {
             DrawMenuBar();
 
@@ -536,6 +538,7 @@ public class WindowView : MonoBehaviour
             | ImGuiWindowFlags.NoDecoration
             | ImGuiWindowFlags.NoSavedSettings
             | ImGuiWindowFlags.NoFocusOnAppearing
+            | ImGuiWindowFlags.NoNav
             | ImGuiWindowFlags.NoMove;
 
         ImGui.SetNextWindowPos(position, ImGuiCond.Always, pivot);
@@ -807,6 +810,7 @@ public class WindowView : MonoBehaviour
             ImGuiWindowFlags.NoDecoration
             | ImGuiWindowFlags.AlwaysAutoResize
             | ImGuiWindowFlags.NoSavedSettings
+            | ImGuiWindowFlags.NoNav
             | ImGuiWindowFlags.NoDocking;
 
         ImGui.SetNextWindowPos(slot.SlotScreenPosition, ImGuiCond.Always);

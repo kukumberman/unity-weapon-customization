@@ -80,6 +80,11 @@ public class TarkovBehaviour : MonoBehaviour
     {
         LoadRequired();
 
+        if (_weaponRepository == null)
+        {
+            return;
+        }
+
         if (_spawnType == SpawnType.PresetId)
         {
             var preset = _weaponRepository.GetWeaponPresetById(_weaponPresetId);
@@ -122,18 +127,18 @@ public class TarkovBehaviour : MonoBehaviour
         var stopwatch = new System.Diagnostics.Stopwatch();
         stopwatch.Start();
 
-        LoadDatabaseJson();
-
-        Debug.Log(stopwatch.Elapsed.TotalMilliseconds);
+        try
+        {
+            LoadDatabaseJson();
+            Debug.Log(stopwatch.Elapsed.TotalMilliseconds);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogException(ex);
+        }
 
         stopwatch.Restart();
-        LoadSettings();
-
-        Debug.Log(stopwatch.Elapsed.TotalMilliseconds);
-
-        stopwatch.Restart();
-        LoadBundleManifest();
-
+        Settings = LoadSettings();
         Debug.Log(stopwatch.Elapsed.TotalMilliseconds);
 
         stopwatch.Stop();
@@ -155,6 +160,8 @@ public class TarkovBehaviour : MonoBehaviour
         var configFile = Application.isEditor ? _configFileInEditor : _configFile;
         var json = File.ReadAllText(Path.Combine(ConfigDirectory, configFile));
         _gameConfig = JsonConvert.DeserializeObject<GameConfig>(json);
+
+        LoadBundleManifest();
 
         var provider = GetDatabaseProvider(_gameConfig);
 
@@ -202,7 +209,7 @@ public class TarkovBehaviour : MonoBehaviour
             return;
         }
 
-        Debug.LogError("Manifest not found");
+        throw new FileNotFoundException("Manifest not found");
     }
 
     private void SpawnWeapon(MyWeapon weapon)
@@ -652,19 +659,27 @@ public class TarkovBehaviour : MonoBehaviour
         return Path.Combine(Application.persistentDataPath, UsetSettingsFileName);
     }
 
-    private void LoadSettings()
+    private GeneralSettings LoadSettings()
     {
-        var path = GetUserSettingsFilePath();
-
-        if (!File.Exists(path))
+        try
         {
-            Settings = new();
-            return;
+            var path = GetUserSettingsFilePath();
+
+            if (!File.Exists(path))
+            {
+                return new GeneralSettings();
+            }
+
+            var json = File.ReadAllText(path);
+
+            return JsonConvert.DeserializeObject<GeneralSettings>(json);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogException(ex);
         }
 
-        var json = File.ReadAllText(path);
-
-        Settings = JsonConvert.DeserializeObject<GeneralSettings>(json);
+        return new GeneralSettings();
     }
 
     public void SaveSettings()

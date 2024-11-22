@@ -105,8 +105,8 @@ public class WindowView : MonoBehaviour
 
     private WindowViewLanguageModel _languageModel = new();
 
-    private List<MyWeaponCollection> _weaponRoots;
-    private List<MyWeaponCollection> _weaponPresets;
+    private List<MyWeaponCollection> _weaponRoots = new();
+    private List<MyWeaponCollection> _weaponPresets = new();
 
     private bool _isCreated = false;
 
@@ -191,27 +191,7 @@ public class WindowView : MonoBehaviour
     {
         _weaponRepository = _controller.WeaponRepository;
 
-        _weaponRoots = _weaponRepository
-            .WeaponTypes.Select(weaponType =>
-            {
-                var list = _weaponRepository.GetWeaponList(weaponType);
-                var items = list.Select(id => new MyEntry { Id = id }).ToArray();
-
-                var collection = new MyWeaponCollection { WeaponType = weaponType, Items = items };
-                return collection;
-            })
-            .ToList();
-
-        _weaponPresets = _weaponRepository
-            .WeaponTypes.Select(weaponType =>
-            {
-                var list = _weaponRepository.GetWeaponPresetList(weaponType);
-                var items = list.Select(id => new MyEntry { Id = id }).ToArray();
-
-                var collection = new MyWeaponCollection { WeaponType = weaponType, Items = items };
-                return collection;
-            })
-            .ToList();
+        AddWeaponsFromRepository();
 
         SetupFont();
         SetupLanguage();
@@ -312,12 +292,6 @@ public class WindowView : MonoBehaviour
             HelpMarker(TextHelpMarkerDemoWindow);
 
             DrawHelpSection();
-
-            if (!_controller.IsLoaded)
-            {
-                ImGui.End();
-                return;
-            }
 
             if (ImGui.CollapsingHeader("Settings"))
             {
@@ -1275,7 +1249,12 @@ public class WindowView : MonoBehaviour
         var defaultLanguage = SystemLanguage.English.ToString();
         var preferredLanguage = _controller.Settings.PreferredLanguage;
 
-        _languages = _controller.LocalizationProvider.GetLanguages();
+        _languages = Array.Empty<KeyValuePair<string, string>>();
+
+        if (_controller.LocalizationProvider != null)
+        {
+            _languages = _controller.LocalizationProvider.GetLanguages();
+        }
         _languageNames = _languages.Select(x => x.Value).ToArray();
 
         _currentLanguageIndex = Array.IndexOf(_languageNames, preferredLanguage);
@@ -1339,7 +1318,10 @@ public class WindowView : MonoBehaviour
         var validIndex = _currentLanguageIndex >= 0 && _currentLanguageIndex < _languages.Length;
 
         var languageKey = validIndex ? _languages[_currentLanguageIndex].Key : "none";
-        _currentLanguageDict = _controller.LocalizationProvider.GetGlobals(languageKey);
+        if (_controller.LocalizationProvider != null)
+        {
+            _currentLanguageDict = _controller.LocalizationProvider.GetGlobals(languageKey);
+        }
 
         _languageModel.WeaponModding = GetLocalizedText("WEAPON MODDING");
         _languageModel.VitalParts = GetLocalizedText("Vital parts");
@@ -1366,13 +1348,13 @@ public class WindowView : MonoBehaviour
         _languageModel.TabTitleAllWeapons = string.Format(
             fmt,
             _languageModel.AllWeapons,
-            _weaponRepository.WeaponCount
+            _weaponRepository?.WeaponCount ?? -1
         );
 
         _languageModel.TabTitleWeaponPresets = string.Format(
             fmt,
             _languageModel.WeaponPresets,
-            _weaponRepository.WeaponPresetCount
+            _weaponRepository?.WeaponPresetCount ?? -1
         );
 
         UpdateListOfCollections(_weaponRoots, WeaponRootDisplayNameSelector);
@@ -1430,13 +1412,18 @@ public class WindowView : MonoBehaviour
     {
         var dict = new Dictionary<string, string>();
 
+        _languageModel.WeaponTypes = dict;
+
+        if (_weaponRepository == null)
+        {
+            return;
+        }
+
         foreach (var weaponType in _weaponRepository.WeaponTypes)
         {
             var key = string.Format("{0} Mastering", weaponType);
             dict.Add(weaponType, GetLocalizedText(key));
         }
-
-        _languageModel.WeaponTypes = dict;
     }
 
     private string GetLocalizedText(string key)
@@ -1464,6 +1451,36 @@ public class WindowView : MonoBehaviour
     private static string GetUndefinedStr(string key)
     {
         return string.Format("#[{0}]", key);
+    }
+
+    private void AddWeaponsFromRepository()
+    {
+        if (_weaponRepository == null)
+        {
+            return;
+        }
+
+        _weaponRoots = _weaponRepository
+            .WeaponTypes.Select(weaponType =>
+            {
+                var list = _weaponRepository.GetWeaponList(weaponType);
+                var items = list.Select(id => new MyEntry { Id = id }).ToArray();
+
+                var collection = new MyWeaponCollection { WeaponType = weaponType, Items = items };
+                return collection;
+            })
+            .ToList();
+
+        _weaponPresets = _weaponRepository
+            .WeaponTypes.Select(weaponType =>
+            {
+                var list = _weaponRepository.GetWeaponPresetList(weaponType);
+                var items = list.Select(id => new MyEntry { Id = id }).ToArray();
+
+                var collection = new MyWeaponCollection { WeaponType = weaponType, Items = items };
+                return collection;
+            })
+            .ToList();
     }
 
     private void UpdateListOfCollections(

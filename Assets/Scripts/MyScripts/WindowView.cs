@@ -316,6 +316,12 @@ public class WindowView : MonoBehaviour
     {
         if (ImGui.CollapsingHeader("Help"))
         {
+            ImGui.Bullet();
+            ImGui.TextWrapped(
+                "If you don't see anything it means an unexpected error happened, most likely it's due to inappropriate configuration of the file.\n"
+                    + "Navigate to 'General/Open/Config directory' and edit 'config.json' file, you can see examples in same folder."
+            );
+
             ImGui.BulletText("LMB - Rotate weapon");
             ImGui.SameLine();
             HelpMarker("Hold and drag left-mouse button to rotate weapon.");

@@ -21,6 +21,8 @@ public class WindowView : MonoBehaviour
     private static readonly string TextFormatPopupModalConfirm =
         "After removing [{0}], the associated [{1}] accessories will be removed at the same time, are you sure to remove them?";
 
+    private static readonly KeyCode KeyMiddleMouseButton = KeyCode.Mouse2;
+
     private const string suffixKey1 = "Default";
     private const string suffixKey2 = "Stock build";
 
@@ -159,7 +161,7 @@ public class WindowView : MonoBehaviour
 
     private void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Space) && Input.GetKey(KeyCode.LeftControl))
+        if (Input.GetKeyDown(KeyMiddleMouseButton))
         {
             _hideUi = !_hideUi;
 
@@ -309,6 +311,8 @@ public class WindowView : MonoBehaviour
             ImGui.SameLine();
             HelpMarker(TextHelpMarkerDemoWindow);
 
+            DrawHelpSection();
+
             if (!_controller.IsLoaded)
             {
                 ImGui.End();
@@ -351,6 +355,20 @@ public class WindowView : MonoBehaviour
         if (_myWeapon != null)
         {
             DrawModdingWindow();
+        }
+    }
+
+    private void DrawHelpSection()
+    {
+        if (ImGui.CollapsingHeader("Help"))
+        {
+            ImGui.BulletText("LMB - Rotate weapon");
+            ImGui.SameLine();
+            HelpMarker("Hold and drag left-mouse button to rotate weapon.");
+
+            ImGui.BulletText("MMB - Hide UI");
+            ImGui.SameLine();
+            HelpMarker("Click middle-mouse button to hide user-interface.");
         }
     }
 

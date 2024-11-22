@@ -57,7 +57,7 @@ public class WindowView : MonoBehaviour
 
     private MyWeapon _myWeapon;
 
-    private Queue<Action> _actionQueue = new();
+    private readonly Queue<Action> _actionQueue = new();
 
     private bool _showDemoWindow = false;
 
@@ -148,11 +148,6 @@ public class WindowView : MonoBehaviour
 
     private void Update()
     {
-        while (_actionQueue.TryDequeue(out var action))
-        {
-            action.Invoke();
-        }
-
         if (!_controller.IsLoaded)
         {
             return;
@@ -264,6 +259,16 @@ public class WindowView : MonoBehaviour
         DrawWeaponSlots();
 
         UpdateOutlineIfNeeded();
+
+        RunDelayedActions();
+    }
+
+    private void RunDelayedActions()
+    {
+        while (_actionQueue.TryDequeue(out var action))
+        {
+            action.Invoke();
+        }
     }
 
     private void DrawMainWindow()

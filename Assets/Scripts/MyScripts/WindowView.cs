@@ -851,13 +851,13 @@ public class WindowView : MonoBehaviour
 
         var isEmpty = slot.IsEmpty;
 
-        if (ImGui.Begin($"{slot.Id}##SLOT", windowFlags))
+        if (ImGui.Begin($"{slot.DisplayId}##SLOT", windowFlags))
         {
             ImGui.TextDisabled($"{slot.SlotName} ({slot.ModClass})");
 
             ImGui.AlignTextToFramePadding();
 
-            if (ImGui.ArrowButton(slot.Id, slot.IsOpened ? ImGuiDir.Up : ImGuiDir.Down))
+            if (ImGui.ArrowButton(slot.DisplayId, slot.IsOpened ? ImGuiDir.Up : ImGuiDir.Down))
             {
                 if (!slot.IsOpened)
                 {
@@ -882,7 +882,7 @@ public class WindowView : MonoBehaviour
             {
                 ImGui.SameLine();
 
-                if (ImGui.Button($"None##{slot.Id}"))
+                if (ImGui.Button($"None##{slot.DisplayId}"))
                 {
                     ExecuteInNextFrame(() => SlotOnRemoveButtonClicked(slot));
                 }
@@ -918,7 +918,7 @@ public class WindowView : MonoBehaviour
         ImGui.SetNextWindowPos(position, ImGuiCond.Always, new Vector2(0f, 0.5f));
         ImGui.SetNextWindowBgAlpha(0.5f);
 
-        if (ImGui.Begin($"{slot.Id}##BONE", windowFlags))
+        if (ImGui.Begin($"{slot.DisplayId}##BONE", windowFlags))
         {
             ImGui.Text(slot.LocalizedSlotName);
         }
@@ -1088,6 +1088,8 @@ public class WindowView : MonoBehaviour
                         : TarkovUtility.GetSlotModClass(modType),
                     ModType = modType,
                     SelectedId = null,
+                    // Dima: dont use just id, rendering issue found in preset "58dffd4586f77408a27629b2"
+                    DisplayId = string.Format("{0}.{1}", x._id, part.Id),
                 };
 
                 var modules = x._props.filters[0].Filter;

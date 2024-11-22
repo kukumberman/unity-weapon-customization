@@ -854,6 +854,8 @@ public sealed class SlotView
     public EWeaponModType ModType;
     public List<MyEntry> Modules;
 
+    public string DisplayId;
+
     public string SelectedId
     {
         get => _selectedId;

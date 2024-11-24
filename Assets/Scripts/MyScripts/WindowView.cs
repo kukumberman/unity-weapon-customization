@@ -492,7 +492,10 @@ public class WindowView : MonoBehaviour
 
     private void DrawDebug()
     {
-        ImGui.Checkbox("MyImGuiUtility.Debug##MyImGuiUtility.Debug", ref MyImGuiUtility.Debug);
+        ImGui.Checkbox(
+            "MyImGuiUtility.DebugRotated##MyImGuiUtility.DebugRotated",
+            ref MyImGuiUtility.DebugRotated
+        );
 
         var time = Time.time;
         var pivot = new Vector2(0.5f, 0.5f);
@@ -512,9 +515,13 @@ public class WindowView : MonoBehaviour
             }
         }
 
+        MyImGuiUtility.BeginBounds();
+
         MyImGuiUtility.BeginRotated(time, pivot);
         ImGui.Text("Hello, World!");
         MyImGuiUtility.EndRotated();
+
+        MyImGuiUtility.EndBounds();
     }
 
     private void DrawClearButtons()

@@ -1,4 +1,5 @@
-﻿using ImGuiNET;
+﻿using System.Collections.Generic;
+using ImGuiNET;
 using UnityEngine;
 
 // https://github.com/ocornut/imgui/issues/1286
@@ -6,22 +7,28 @@ using UnityEngine;
 
 public static class MyImGuiUtility
 {
-    public static bool Debug = false;
+    public static bool DebugRotated = false;
 
-    private static int _startIndex;
+    private static readonly uint ColorRed = ImGui.GetColorU32(new Vector4(255f, 0f, 0f, 255f));
+    private static readonly uint ColorGreen = ImGui.GetColorU32(new Vector4(0f, 255f, 0f, 255f));
+
+    private static readonly Stack<int> _stack = new();
     private static float _angle;
     private static Vector2 _pivot;
 
     public static void BeginRotated(float angleRadians, Vector2 pivot)
     {
-        _startIndex = ImGui.GetWindowDrawList().VtxBuffer.Size;
+        var startIndex = ImGui.GetWindowDrawList().VtxBuffer.Size;
+        _stack.Push(startIndex);
         _angle = angleRadians;
         _pivot = pivot;
     }
 
     public static void EndRotated()
     {
-        var rect = GetRect();
+        var startIndex = _stack.Pop();
+
+        var rect = GetRect(startIndex);
 
         var center = new Vector2(
             Mathf.Lerp(rect.min.x, rect.max.x, _pivot.x),
@@ -33,30 +40,51 @@ public static class MyImGuiUtility
 
         var buffer = ImGui.GetWindowDrawList().VtxBuffer;
 
-        for (int i = _startIndex; i < buffer.Size; i++)
+        for (int i = startIndex; i < buffer.Size; i++)
         {
             buffer[i].pos = ImRotate(buffer[i].pos - center, c, s) + center;
         }
 
-        if (Debug)
+        if (DebugRotated)
         {
-            var colorRed = ImGui.GetColorU32(new Vector4(255f, 0f, 0f, 255f));
-
-            ImGui.GetWindowDrawList().AddRect(rect.min, rect.max, colorRed);
-            ImGui.GetWindowDrawList().AddCircleFilled(center, 2, colorRed);
+            ImGui.GetWindowDrawList().AddRect(rect.min, rect.max, ColorRed);
+            ImGui.GetWindowDrawList().AddCircleFilled(center, 2, ColorRed);
         }
-
-        _startIndex = -1;
     }
 
-    private static Rect GetRect()
+    public static void BeginBounds()
+    {
+        var startIndex = ImGui.GetWindowDrawList().VtxBuffer.Size;
+        _stack.Push(startIndex);
+    }
+
+    public static void EndBounds()
+    {
+        var startIndex = _stack.Pop();
+
+        var rect = GetRect(startIndex);
+
+        ImGui.GetForegroundDrawList().AddRect(rect.min, rect.max, ColorGreen);
+    }
+
+    private static Rect GetRect(int startIndex)
     {
         var buffer = ImGui.GetWindowDrawList().VtxBuffer;
 
-        var min = buffer[_startIndex].pos;
+        if (!(startIndex < buffer.Size))
+        {
+            // Dima: prevents bad index in certain cases when no geometry created between Begin/End calls
+            /*
+             * MyImGuiUtility.BeginBounds();
+             * MyImGuiUtility.EndBounds();
+             */
+            return new Rect();
+        }
+
+        var min = buffer[startIndex].pos;
         var max = min;
 
-        for (int i = _startIndex + 1; i < buffer.Size; i++)
+        for (int i = startIndex + 1; i < buffer.Size; i++)
         {
             var pos = buffer[i].pos;
             min = Vector2.Min(min, pos);

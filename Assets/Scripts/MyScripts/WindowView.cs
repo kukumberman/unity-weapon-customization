@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using EFT.InventoryLogic;
 using ImGuiNET;
+using UImGui;
 using UnityEngine;
 
 public class WindowView : MonoBehaviour
@@ -41,6 +42,9 @@ public class WindowView : MonoBehaviour
 
     [SerializeField]
     private RectTransform _ellipseTransform;
+
+    [SerializeField]
+    private Texture2D _spinnerTexture;
 
     [SerializeField]
     private bool _updatePositionsLikeEft;
@@ -303,6 +307,11 @@ public class WindowView : MonoBehaviour
                 DrawTabs();
             }
 
+            if (ImGui.CollapsingHeader("Debug"))
+            {
+                DrawDebug();
+            }
+
             ImGui.End();
         }
 
@@ -479,6 +488,33 @@ public class WindowView : MonoBehaviour
 
             QualitySettings.vSyncCount = _controller.Settings.VSync ? 1 : 0;
         }
+    }
+
+    private void DrawDebug()
+    {
+        ImGui.Checkbox("MyImGuiUtility.Debug##MyImGuiUtility.Debug", ref MyImGuiUtility.Debug);
+
+        var time = Time.time;
+        var pivot = new Vector2(0.5f, 0.5f);
+
+        if (_spinnerTexture != null)
+        {
+            MyImGuiUtility.BeginRotated(time * 10f, pivot);
+            ImGui.Image(
+                UImGuiUtility.GetTextureId(_spinnerTexture),
+                new Vector2(_spinnerTexture.width, _spinnerTexture.height)
+            );
+            MyImGuiUtility.EndRotated();
+
+            if (ImGui.IsItemHovered())
+            {
+                ImGui.SetTooltip("Spinner (rotated icon)");
+            }
+        }
+
+        MyImGuiUtility.BeginRotated(time, pivot);
+        ImGui.Text("Hello, World!");
+        MyImGuiUtility.EndRotated();
     }
 
     private void DrawClearButtons()

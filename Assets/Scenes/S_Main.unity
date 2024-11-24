@@ -924,6 +924,7 @@ MonoBehaviour:
   _controller: {fileID: 821872640}
   _graphy: {fileID: 326490376}
   _ellipseTransform: {fileID: 2147514}
+  _spinnerTexture: {fileID: 2800000, guid: 20900c02f74015148a8900ff9b22f069, type: 3}
   _updatePositionsLikeEft: 1
   _bullshitProps:
     MagicNumber: 110

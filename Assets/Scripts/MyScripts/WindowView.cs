@@ -1577,6 +1577,8 @@ public class WindowView : MonoBehaviour
     {
         var preset = _weaponRepository.GetWeaponPresetById(id);
         _controller.CreateNewWeapon(MyWeaponRepository.ConvertPresetToWeapon(preset));
+
+        Debug.LogFormat("{0}.{1}", preset._id, preset._name);
     }
 
     private string WeaponRootDisplayNameSelector(string id)

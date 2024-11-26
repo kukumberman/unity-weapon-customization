@@ -71,6 +71,11 @@ public class WeaponView : MonoBehaviour
 
     public GameObject GetRootInstance()
     {
+        if (_weapon == null)
+        {
+            return null;
+        }
+
         if (_weapon.Items.Count == 0)
         {
             return null;

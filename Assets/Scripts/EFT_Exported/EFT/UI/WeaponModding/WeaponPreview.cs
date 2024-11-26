@@ -15,11 +15,40 @@ namespace EFT.UI.WeaponModding
         private float float_0;
         private float float_1;
 
+        public float Pitch
+        {
+            get => float_1;
+            set
+            {
+                float_0 = value;
+                SyncRotation();
+            }
+        }
+
+        public float Yaw
+        {
+            get => float_0;
+            set
+            {
+                float_0 = value;
+                SyncRotation();
+            }
+        }
+
         [ContextMenu(nameof(ResetPitchAndYaw))]
-        private void ResetPitchAndYaw()
+        public void ResetPitchAndYaw()
         {
             float_1 = 0f;
             float_0 = 0f;
+            SyncRotation();
+        }
+
+        private void SyncRotation()
+        {
+            if (this.Rotator == null)
+            {
+                return;
+            }
 
             this.Rotator.localRotation = Quaternion.Euler(this.float_1, this.float_0, 0f);
         }
@@ -54,8 +83,6 @@ namespace EFT.UI.WeaponModding
         public void method_5(GameObject itemGameObject, Vector3? initialRotation = null)
         {
             Init();
-
-            ResetPitchAndYaw();
 
             itemGameObject.transform.ResetTransform();
             if (this.transform_2 == null)

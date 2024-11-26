@@ -271,6 +271,8 @@ public class TarkovBehaviour : MonoBehaviour
         {
             var rootInstance = _weaponView.Spawn(weapon);
             UpdateIcon();
+
+            _weaponPreview.ResetPitchAndYaw();
             _weaponPreview.method_5(rootInstance, new Vector3(0f, -90f, 0f));
         }
 

@@ -750,6 +750,213 @@ MonoBehaviour:
   m_LightCookieSize: {x: 1, y: 1}
   m_LightCookieOffset: {x: 0, y: 0}
   m_SoftShadowQuality: 1
+--- !u!1001 &428741308
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 794534909}
+    m_Modifications:
+    - target: {fileID: 3177862173609394938, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3177862173609394938, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3177862173609394938, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3177862173609394938, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3177862173609394938, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3177862173609394938, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3177862173609394938, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3177862173609394938, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3177862173609394938, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3177862173609394938, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3310460705558406207, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: m_Events.m_Events.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 3310460705558406207, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: m_Events.m_Signals.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 3310460705558406207, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: m_Events.m_Signals.Array.data[1]
+      value: 
+      objectReference: {fileID: 11400000, guid: c35c5f88975fa4f44802624918386345,
+        type: 2}
+    - target: {fileID: 3310460705558406207, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: m_Events.m_Events.Array.data[1].m_PersistentCalls.m_Calls.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 3310460705558406207, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: m_Events.m_Events.Array.data[1].m_PersistentCalls.m_Calls.Array.data[0].m_Mode
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3310460705558406207, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: m_Events.m_Events.Array.data[1].m_PersistentCalls.m_Calls.Array.data[1].m_Mode
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3310460705558406207, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: m_Events.m_Events.Array.data[1].m_PersistentCalls.m_Calls.Array.data[0].m_Target
+      value: 
+      objectReference: {fileID: 794534910}
+    - target: {fileID: 3310460705558406207, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: m_Events.m_Events.Array.data[1].m_PersistentCalls.m_Calls.Array.data[1].m_Target
+      value: 
+      objectReference: {fileID: 428741310}
+    - target: {fileID: 3310460705558406207, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: m_Events.m_Events.Array.data[1].m_PersistentCalls.m_Calls.Array.data[0].m_CallState
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 3310460705558406207, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: m_Events.m_Events.Array.data[1].m_PersistentCalls.m_Calls.Array.data[1].m_CallState
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 3310460705558406207, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: m_Events.m_Events.Array.data[1].m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
+      value: BeginAutoRotaion
+      objectReference: {fileID: 0}
+    - target: {fileID: 3310460705558406207, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: m_Events.m_Events.Array.data[1].m_PersistentCalls.m_Calls.Array.data[1].m_MethodName
+      value: ResetIndex
+      objectReference: {fileID: 0}
+    - target: {fileID: 3310460705558406207, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: m_Events.m_Events.Array.data[1].m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
+      value: TimelineWeaponSpawner, Assembly-CSharp
+      objectReference: {fileID: 0}
+    - target: {fileID: 3310460705558406207, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: m_Events.m_Events.Array.data[1].m_PersistentCalls.m_Calls.Array.data[1].m_TargetAssemblyTypeName
+      value: SignalReceiverComponent, Assembly-CSharp
+      objectReference: {fileID: 0}
+    - target: {fileID: 3310460705558406207, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: m_Events.m_Events.Array.data[1].m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgumentAssemblyTypeName
+      value: UnityEngine.Object, UnityEngine
+      objectReference: {fileID: 0}
+    - target: {fileID: 3310460705558406207, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: m_Events.m_Events.Array.data[1].m_PersistentCalls.m_Calls.Array.data[1].m_Arguments.m_ObjectArgumentAssemblyTypeName
+      value: UnityEngine.Object, UnityEngine
+      objectReference: {fileID: 0}
+    - target: {fileID: 3959313168691072337, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: m_Name
+      value: '[PlayableDirector] Video timeline'
+      objectReference: {fileID: 0}
+    - target: {fileID: 5808761931263197463, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: _event.m_PersistentCalls.m_Calls.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5808761931263197463, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: _event.m_PersistentCalls.m_Calls.Array.data[0].m_Mode
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5808761931263197463, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: _event.m_PersistentCalls.m_Calls.Array.data[0].m_Target
+      value: 
+      objectReference: {fileID: 794534910}
+    - target: {fileID: 5808761931263197463, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: _event.m_PersistentCalls.m_Calls.Array.data[0].m_CallState
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 5808761931263197463, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: _event.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
+      value: SetActive
+      objectReference: {fileID: 0}
+    - target: {fileID: 5808761931263197463, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: _event.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
+      value: TimelineWeaponSpawner, Assembly-CSharp
+      objectReference: {fileID: 0}
+    - target: {fileID: 5808761931263197463, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: _event.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgumentAssemblyTypeName
+      value: UnityEngine.Object, UnityEngine
+      objectReference: {fileID: 0}
+    - target: {fileID: 7811093922616002150, guid: 4e391f38ae16d5f4491b03094b5f379f,
+        type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 4e391f38ae16d5f4491b03094b5f379f, type: 3}
+--- !u!4 &428741309 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3177862173609394938, guid: 4e391f38ae16d5f4491b03094b5f379f,
+    type: 3}
+  m_PrefabInstance: {fileID: 428741308}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &428741310 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5808761931263197463, guid: 4e391f38ae16d5f4491b03094b5f379f,
+    type: 3}
+  m_PrefabInstance: {fileID: 428741308}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 69ce5fe1ca97b634ab6e90a98c3974ac, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &530184062
 GameObject:
   m_ObjectHideFlags: 0
@@ -825,6 +1032,101 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 530184062}
   m_CullTransparentMesh: 1
+--- !u!1 &794534908
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 794534909}
+  - component: {fileID: 794534910}
+  m_Layer: 0
+  m_Name: '[Timeline Weapon Spawner]'
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &794534909
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 794534908}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 428741309}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &794534910
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 794534908}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 429e1161ee708d940955297a6a9ffd38, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _presetIdsAsMultilineText: '5c0c1dba86f7743e667da897.rem700 AAC SD
+
+    628751e6af0a053a6672c261.birdeye_m700
+
+    58dffca786f774083a256ab1.MPX
+    Default
+
+    5a8ae43686f774377b73cfb3.mpx_sd_mid_range
+
+    5ac4ad7586f7747d14551da3.M870
+    Default
+
+    5af08d1c86f774223a7aa1b4.M870_MESA_Tactical_Breacher
+
+    628750420828252c7a28b944.bigpipe_m870
+
+    5bd056fa86f7743aba7658cd.MP7_default
+
+    5bd05f1186f774572f181678.MP7_DEVGRU
+
+    5a88acfb86f77457fd2c0d8f.Glock
+    base
+
+    5a88af5086f77411a871682c.glock aimtech mount_osprey
+
+    5a8c436686f7740f394d10b5.glock_high_capacity_compensated
+
+    5e03511086f7744ccb1fb6cf.SR25_default
+
+    628753bba4a8431af4739d3b.birdeye_sr25
+
+    58414a052459775a2b6d9f1e.Saiga
+    12 v10 Default
+
+    5ddbbeac582ed30a6134e577.saiga12_nerf
+
+    5af08cc686f77424a61595f2.M4A1_Sopmod_Block_1
+
+    5a8ae73886f7747b2e6e1416.m4_block_2_customized
+
+    657eb391aebd1b6d254bf6e2.sig_mcx_spear_cqb
+
+    657eb3773271d8578610fe28.sig_mcx_spear_default
+
+'
+  _controller: {fileID: 821872640}
+  _weaponPreview: {fileID: 821872639}
+  _startYaw: -20
+  _rotationSpeed: 200
+  _autoRotate: 0
 --- !u!1 &821872637
 GameObject:
   m_ObjectHideFlags: 0
@@ -888,12 +1190,12 @@ MonoBehaviour:
   _configFileInEditor: config.spt.example.json
   _configFile: config.json
   _spawnWeapon: 1
-  _spawnType: 2
+  _spawnType: 0
   _weaponPresetId: 5af08cf886f774223c269184
   _weaponRootId: 5447a9cd4bdc2dbd208b4567
   _textAsset: {fileID: 4900000, guid: c423d4a82397a9649a05df784754865d, type: 3}
   _weaponPreview: {fileID: 821872639}
-  WeaponRotationSpeed: 300
+  WeaponRotationSpeed: 100
   _materialManager: {fileID: 821872643}
   _assetBundleManager: {fileID: 821872644}
   _iconGenerator: {fileID: 1395660297}
@@ -1806,3 +2108,4 @@ SceneRoots:
   - {fileID: 936357813}
   - {fileID: 1395660296}
   - {fileID: 326490375}
+  - {fileID: 794534909}

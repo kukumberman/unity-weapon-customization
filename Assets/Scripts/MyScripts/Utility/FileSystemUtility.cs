@@ -20,11 +20,17 @@ public static class FileSystemUtility
 
         string arguments = $"\"{path.Replace("/", @"\")}\"";
 
+#if UNITY_EDITOR_WIN || ENABLE_IL2CPP
+        var str = string.Format("{0} {1}", cmd, arguments);
+        UnityEngine.Debug.Log(str);
+        StartExternalProcess.Start(str, null);
+#else
         var info = new ProcessStartInfo { FileName = cmd, Arguments = arguments, };
 
         var process = Process.Start(info);
         process.WaitForExit();
         process.Close();
+#endif
     }
 
     private static string GetCmdName(RuntimePlatform platform)

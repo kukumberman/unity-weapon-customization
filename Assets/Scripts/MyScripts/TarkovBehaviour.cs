@@ -54,18 +54,18 @@ public class TarkovBehaviour : MonoBehaviour
     private MaterialManager _materialManager;
 
     [SerializeField]
+    private AssetBundleManager _assetBundleManager;
+
+    [SerializeField]
     private WeaponIconGenerator _iconGenerator;
 
-    private AssetBundleManifest _manifest;
-    private CustomManifest _customManifest;
-    private Dictionary<string, AssetBundle> _bundleCache = new();
+    [SerializeField]
+    private WeaponView _weaponView;
 
     private GameConfig _gameConfig;
     private MyWeaponRepository _weaponRepository;
     private WeaponHashService _hashService;
     private WeaponSizeService _sizeService;
-
-    private Dictionary<string, GameObject> _dict2 = new();
 
     private MyWeapon _myWeapon;
 
@@ -161,7 +161,7 @@ public class TarkovBehaviour : MonoBehaviour
         var json = File.ReadAllText(Path.Combine(ConfigDirectory, configFile));
         _gameConfig = JsonConvert.DeserializeObject<GameConfig>(json);
 
-        LoadBundleManifest();
+        _assetBundleManager.LoadBundleManifest(_gameConfig);
 
         var provider = GetDatabaseProvider(_gameConfig);
 
@@ -173,63 +173,8 @@ public class TarkovBehaviour : MonoBehaviour
 
         _hashService = new WeaponHashService(_weaponRepository);
         _sizeService = new WeaponSizeService(_weaponRepository);
-    }
 
-    private void LoadBundleManifest()
-    {
-        // csharpier-ignore
-        string[] fileNames = new string[]
-        {
-            "Windows",
-            "Windows.json",
-        };
-
-        string GetManifestPath(int index)
-        {
-            return Path.Combine(_gameConfig.AssetsDirectory, fileNames[index]);
-        }
-
-        var manifestPath = GetManifestPath(0);
-
-        if (File.Exists(manifestPath))
-        {
-            var manifestBundle = AssetBundle.LoadFromFile(manifestPath);
-            _manifest = manifestBundle.LoadAsset<AssetBundleManifest>("AssetBundleManifest");
-            return;
-        }
-
-        manifestPath = GetManifestPath(1);
-
-        if (File.Exists(manifestPath))
-        {
-            var json = File.ReadAllText(manifestPath);
-
-            _customManifest = new CustomManifest();
-            _customManifest.FromJson(json);
-
-            return;
-        }
-
-        throw new FileNotFoundException("Manifest not found");
-    }
-
-    private void SpawnWeapon(MyWeapon weapon)
-    {
-        var dict = weapon.Items.ToDictionary(x => x.Id, x => x);
-
-        var root = weapon.Items[0];
-        var rootInstance = SpawnWeaponRoot(root.StaticId);
-
-        _dict2.Add(root.Id, rootInstance);
-
-        for (int i = 1; i < weapon.Items.Count; i++)
-        {
-            var part = weapon.Items[i];
-
-            AttachWeaponPart(part);
-        }
-
-        UpdateIcon();
+        SetupDependencies(_weaponView);
     }
 
     public void UpdateIcon()
@@ -240,9 +185,8 @@ public class TarkovBehaviour : MonoBehaviour
             return;
         }
 
-        var root = _myWeapon.Items[0];
-
-        if (!_dict2.TryGetValue(root.Id, out var rootInstance))
+        var rootInstance = _weaponView.GetRootInstance();
+        if (rootInstance == null)
         {
             _iconGenerator.HideIcon();
             return;
@@ -264,149 +208,9 @@ public class TarkovBehaviour : MonoBehaviour
         Debug.LogFormat("Generated weapon icon in {0} ms", ms);
     }
 
-    private GameObject SpawnWeaponRoot(string staticId)
+    public void SetupDependencies(WeaponView weaponView)
     {
-        var instance = SpawnWeaponPart(staticId);
-
-        _weaponPreview.method_5(instance, new Vector3(0f, -90f, 0f));
-
-        if (instance.TryGetComponent<WeaponPrefab>(out var weapon))
-        {
-            var objectInstance = Instantiate(weapon.WeaponObject);
-
-            _materialManager.TryFixMaterial(objectInstance);
-
-            objectInstance.transform.SetParent(instance.transform);
-            objectInstance.transform.ResetTransform();
-        }
-        else
-        {
-            Debug.LogError("Root is not a weapon");
-            return null;
-        }
-
-        return instance;
-    }
-
-    private void AttachWeaponPart(MyWeaponPart part)
-    {
-        var parent = _dict2[part.ParentId];
-
-        var slot = UnityTransformUtility.FindChildByNameRecursive(parent.transform, part.SlotName);
-
-        if (slot == null)
-        {
-            Debug.LogWarning($"Slot '{part.SlotName}' not found", parent.transform);
-            return;
-        }
-
-        var instance = SpawnWeaponPart(part.StaticId);
-
-        _dict2.Add(part.Id, instance);
-
-        instance.transform.SetParent(slot.transform);
-
-        if (instance.TryGetComponent<ModPlacer>(out var component))
-        {
-            instance.transform.localPosition = component.ModPosition;
-            instance.transform.localRotation = Quaternion.Euler(component.ModRotation);
-            instance.transform.localScale = component.ModScale;
-        }
-        else
-        {
-            instance.transform.localPosition = Vector3.zero;
-            instance.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            instance.transform.localScale = Vector3.one;
-        }
-    }
-
-    private GameObject SpawnWeaponPart(string staticId)
-    {
-        if (!_weaponRepository.TryGetItem(staticId, out var obj))
-        {
-            Debug.LogError("id not found");
-            return null;
-        }
-
-        var props = obj._props;
-
-        var bundleName = props.Prefab.path;
-
-        var path = Path.Combine(_gameConfig.AssetsDirectory, bundleName);
-
-        if (_bundleCache.TryGetValue(bundleName, out var bundle))
-        {
-            // loaded from cache
-        }
-        else
-        {
-            bundle = AssetBundle.LoadFromFile(path);
-            _bundleCache.Add(bundle.name, bundle);
-
-            TryLoadDependencies(bundle.name);
-        }
-
-        var assetName = Path.GetFileNameWithoutExtension(bundle.name);
-
-        var prefab = bundle.LoadAsset<GameObject>(assetName);
-
-        if (prefab == null)
-        {
-            var fixedName = FixAssetName(bundle, assetName);
-            if (fixedName != null)
-            {
-                prefab = bundle.LoadAsset<GameObject>(fixedName);
-            }
-        }
-
-        if (prefab == null)
-        {
-            var names = bundle.GetAllAssetNames();
-
-            Debug.LogError("Prefab not found in bundle");
-            Debug.Log(assetName);
-            Debug.Log(bundle.name);
-            Debug.Log($"This bundle have {names.Length} assets");
-
-            foreach (var str in names)
-            {
-                Debug.Log(str);
-            }
-
-            return null;
-        }
-
-        var instance = Instantiate(prefab);
-
-        _materialManager.TryFixMaterial(instance);
-
-        return instance;
-    }
-
-    private void TryLoadDependencies(string assetBundleName)
-    {
-        string[] deps = null;
-
-        if (_manifest != null)
-        {
-            deps = _manifest.GetAllDependencies(assetBundleName);
-        }
-        else if (_customManifest != null)
-        {
-            deps = _customManifest.GetAllDependencies(assetBundleName);
-        }
-
-        foreach (var name in deps)
-        {
-            if (_bundleCache.ContainsKey(name))
-            {
-                continue;
-            }
-
-            var path = Path.Combine(_gameConfig.AssetsDirectory, name);
-            var bundle = AssetBundle.LoadFromFile(path);
-            _bundleCache.Add(bundle.name, bundle);
-        }
+        weaponView.Inject(_weaponRepository, _assetBundleManager, _materialManager);
     }
 
     private MyWeapon GenerateEmptyWeaponWithRoot(string weaponId)
@@ -428,12 +232,7 @@ public class TarkovBehaviour : MonoBehaviour
 
     public GameObject GetBone(string id)
     {
-        if (_dict2.TryGetValue(id, out var bone))
-        {
-            return bone;
-        }
-
-        return null;
+        return _weaponView.GetBone(id);
     }
 
     public void CreateNewWeapon(string weaponId)
@@ -470,7 +269,9 @@ public class TarkovBehaviour : MonoBehaviour
 
         if (_spawnWeapon)
         {
-            SpawnWeapon(_myWeapon);
+            var rootInstance = _weaponView.Spawn(weapon);
+            UpdateIcon();
+            _weaponPreview.method_5(rootInstance, new Vector3(0f, -90f, 0f));
         }
 
         OnWeaponSpawned?.Invoke(_myWeapon);
@@ -485,26 +286,7 @@ public class TarkovBehaviour : MonoBehaviour
 
     public void ClearWeapon()
     {
-        if (_myWeapon != null)
-        {
-            for (int i = _myWeapon.Items.Count - 1; i >= 0; i--)
-            {
-                var id = _myWeapon.Items[i].Id;
-
-                if (_dict2.TryGetValue(id, out var instance))
-                {
-                    Destroy(instance.gameObject);
-                }
-                else
-                {
-                    Debug.LogWarning($"Not found - {id}");
-                }
-            }
-
-            _myWeapon = null;
-        }
-
-        _dict2.Clear();
+        _weaponView.Clear();
 
         UpdateIcon();
 
@@ -568,17 +350,7 @@ public class TarkovBehaviour : MonoBehaviour
 
         OnWeaponPartRemoved?.Invoke(childrenIds);
 
-        foreach (var id in childrenIds)
-        {
-            var removed = _dict2.Remove(id, out var instance);
-            Debug.Assert(removed);
-
-            if (removed)
-            {
-                instance.transform.SetParent(null);
-                Destroy(instance.gameObject);
-            }
-        }
+        _weaponView.RemoveChildrens(childrenIds);
 
         slot.SelectedId = null;
     }
@@ -602,7 +374,7 @@ public class TarkovBehaviour : MonoBehaviour
 
         _myWeapon.Items.Add(part);
 
-        AttachWeaponPart(part);
+        _weaponView.AttachWeaponPart(part);
 
         OnWeaponPartSpawned?.Invoke(part);
     }
@@ -622,35 +394,9 @@ public class TarkovBehaviour : MonoBehaviour
         };
     }
 
-    private static string FixAssetName(AssetBundle bundle, string assetName)
-    {
-        var assetShortName = Path.GetFileNameWithoutExtension(assetName).ToLower();
-
-        var names = bundle.GetAllAssetNames();
-
-        foreach (var name in names)
-        {
-            var shortName = Path.GetFileNameWithoutExtension(name).ToLower();
-
-            if (assetShortName == shortName)
-            {
-                return name;
-            }
-        }
-
-        Debug.LogError($"'{assetName}' not found in AssetBundle '{bundle.name}' ");
-
-        return null;
-    }
-
     private void UnloadAndClearBundleCache()
     {
-        foreach (var bundle in _bundleCache.Values)
-        {
-            bundle.Unload(true);
-        }
-
-        _bundleCache.Clear();
+        _assetBundleManager.UnloadAndClearBundleCache();
     }
 
     private static readonly string UsetSettingsFileName = "UserSettings.json";

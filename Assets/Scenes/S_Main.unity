@@ -839,6 +839,8 @@ GameObject:
   - component: {fileID: 821872638}
   - component: {fileID: 821872642}
   - component: {fileID: 821872643}
+  - component: {fileID: 821872644}
+  - component: {fileID: 821872645}
   m_Layer: 0
   m_Name: '[Root]'
   m_TagString: Untagged
@@ -893,7 +895,9 @@ MonoBehaviour:
   _weaponPreview: {fileID: 821872639}
   WeaponRotationSpeed: 300
   _materialManager: {fileID: 821872643}
+  _assetBundleManager: {fileID: 821872644}
   _iconGenerator: {fileID: 1395660297}
+  _weaponView: {fileID: 821872645}
 --- !u!4 &821872641
 Transform:
   m_ObjectHideFlags: 0
@@ -954,6 +958,30 @@ MonoBehaviour:
   - {fileID: -876546973899608171, guid: c3b6613f2772915419f0acb32f73ad02, type: 3}
   - {fileID: -876546973899608171, guid: 80d8870e77b9b5e41870971d7a49d8d5, type: 3}
   _fallbackMaterial: {fileID: 2100000, guid: c319faf21e4bb1947af80f2ed07a4260, type: 2}
+--- !u!114 &821872644
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 821872637}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 60439b387dfee9c46ab2b9d3932eb9a6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &821872645
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 821872637}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28d8ae0f289d775459c0a151d17ea0d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &832575517
 GameObject:
   m_ObjectHideFlags: 0

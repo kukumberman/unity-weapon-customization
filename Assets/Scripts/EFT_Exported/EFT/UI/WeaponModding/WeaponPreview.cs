@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -15,6 +14,15 @@ namespace EFT.UI.WeaponModding
 
         private float float_0;
         private float float_1;
+
+        [ContextMenu(nameof(ResetPitchAndYaw))]
+        private void ResetPitchAndYaw()
+        {
+            float_1 = 0f;
+            float_0 = 0f;
+
+            this.Rotator.localRotation = Quaternion.Euler(this.float_1, this.float_0, 0f);
+        }
 
         private void Init()
         {
@@ -47,9 +55,7 @@ namespace EFT.UI.WeaponModding
         {
             Init();
 
-            this.float_0 = 0f;
-            this.float_1 = 0f;
-            this.Rotator.localRotation = Quaternion.Euler(this.float_1, this.float_0, 0f);
+            ResetPitchAndYaw();
 
             itemGameObject.transform.ResetTransform();
             if (this.transform_2 == null)
